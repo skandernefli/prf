@@ -53,8 +53,10 @@ export function KabriPage() {
         title="Kabri"
         category="Business process automation"
         description="Automated product configuration, quotation generation, and order management for a manufacturing business."
+        leftTheme="light"
+        rightTheme="light"
         image={{
-          src: "/assets/kabri-factory.png",
+          src: "/assets/test.jpg",
           alt: "Technical illustration of the Kabri factory building and production floor.",
           width: 1536,
           height: 1024,

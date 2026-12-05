@@ -14,7 +14,6 @@ import {
 } from "react";
 
 import {
-  parseSectionTitle,
   type CaseStudySectionMeta,
 } from "./case-study-content";
 import styles from "./case-study-content.module.css";
@@ -42,6 +41,8 @@ type CaseStudyContentProps = {
   description: string;
   image?: IntroImage;
   sections?: CaseStudySection[];
+  leftTheme?: "light" | "dark";
+  rightTheme?: "light" | "dark";
   children: ReactNode;
 };
 
@@ -126,6 +127,8 @@ export function CaseStudyContent({
   description,
   image,
   sections: providedSections,
+  leftTheme = "light",
+  rightTheme = "light",
   children,
 }: CaseStudyContentProps) {
   const sceneRef = useRef<HTMLElement>(null);
@@ -547,12 +550,10 @@ export function CaseStudyContent({
         className={styles.rightPane}
         aria-label="Case study contents and navigation"
         data-active={activeIndex > 0 ? "true" : "false"}
+        data-theme={rightTheme}
       >
         <header className={styles.rightHeader}>
-          <p className={styles.rightHeaderLabel}>Contents</p>
-          <p className={styles.rightHeaderCount}>
-            {sections.length} {sections.length === 1 ? "section" : "sections"}
-          </p>
+          <p className={styles.rightTitle}>{title}</p>
         </header>
 
         <div
@@ -560,8 +561,7 @@ export function CaseStudyContent({
           aria-hidden={activeIndex > 0 ? true : undefined}
         >
           <div className={styles.introCopy} data-case-intro-copy>
-            <p className={styles.introKicker}>{category}</p>
-            <p className={styles.introTitle}>{title}</p>
+            <p className={styles.introStatement}>{category}</p>
             <p className={styles.introDescription}>{description}</p>
           </div>
         </div>
@@ -582,10 +582,6 @@ export function CaseStudyContent({
               {sections.map((section, index) => {
                 const itemIndex = index + 1;
                 const isActive = activeIndex === itemIndex;
-                const { number, label } = parseSectionTitle(
-                  section.title,
-                  itemIndex,
-                );
 
                 return (
                   <li
@@ -602,14 +598,10 @@ export function CaseStudyContent({
                       aria-controls={`${section.id}-nav-detail`}
                       onClick={() => goTo(itemIndex)}
                     >
-                      <span className={styles.navIndex} aria-hidden="true">
-                        {number}
+                      <span className={styles.navLabel}>{section.title}</span>
+                      <span className={styles.navAction}>
+                        {isActive ? "CLOSE" : "VISIT"}
                       </span>
-                      <span className={styles.navLabel}>{label}</span>
-                      <span className={styles.navChapter}>
-                        {section.chapter}
-                      </span>
-                      <span className={styles.navToggle} aria-hidden="true" />
                     </button>
 
                     <div
@@ -631,11 +623,7 @@ export function CaseStudyContent({
                               ),
                             )}
                           </ul>
-                        ) : (
-                          <p className={styles.navDetailNote}>
-                            Section {number}
-                          </p>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   </li>
@@ -671,7 +659,7 @@ export function CaseStudyContent({
         </div>
       </aside>
 
-      <div className={styles.leftPane}>
+      <div className={styles.leftPane} data-theme={leftTheme}>
         <header className={styles.leftHeader}>
           <p className={styles.leftHeaderLabel}>
             <span className={styles.leftHeaderDot} aria-hidden="true" />

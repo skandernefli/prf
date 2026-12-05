@@ -4,54 +4,13 @@
   min-height: 200svh;
   overflow: clip;
   padding-inline: var(--page-pad);
+  padding-top: calc(var(--site-header-h) + clamp(1.5rem, 3svh, 2.5rem));
   background: var(--ivory);
   color: var(--black);
 }
 
-.topbar {
-  display: flex;
-  min-height: clamp(4.5rem, 9svh, 7rem);
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-}
-
-.wordmark {
-  color: inherit;
-  font-size: var(--wordmark-size);
-  font-weight: 760;
-  letter-spacing: -0.08em;
-  text-decoration: none;
-}
-
-.navigation {
-  display: flex;
-  align-items: center;
-  gap: clamp(1.25rem, 4vw, 4.2rem);
-  font-family: var(--font-mono);
-  font-size: var(--header-label-size);
-  letter-spacing: 0.12em;
-}
-
-.navigation a {
-  color: inherit;
-  text-decoration: none;
-  text-underline-offset: 0.3em;
-}
-
-.navigation a:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--signal);
-}
-
-.wordmark:focus-visible,
-.navigation a:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 5px;
-}
-
 .intro {
-  padding-top: clamp(2rem, 4svh, 4rem);
+  padding-top: 0;
 }
 
 .title {
@@ -64,7 +23,7 @@
     "wdth" 114,
     "wght" 800;
   font-weight: 800;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.07em;
   line-height: 0.78;
   text-transform: uppercase;
   white-space: nowrap;
@@ -129,7 +88,7 @@
 
 .fact dt {
   margin-bottom: 0.65rem;
-  color: #59554e;
+  color: var(--muted);
   font-family: var(--font-mono);
   font-size: var(--meta-size);
   letter-spacing: 0.05em;
@@ -163,24 +122,17 @@
 
 .inlineList li:not(:last-child)::after {
   padding-inline: 0.55em;
-  color: #59554e;
+  color: var(--muted);
   content: "/";
 }
 
 @media (max-width: 700px) {
-  .topbar {
-    min-height: 4.5rem;
-    gap: 1rem;
-  }
-
-  .navigation {
-    gap: clamp(0.75rem, 4vw, 1.5rem);
-    font-size: 0.62rem;
-    letter-spacing: 0.08em;
+  .header {
+    padding-top: calc(var(--site-header-h) + 1.5rem);
   }
 
   .intro {
-    padding-top: clamp(2.5rem, 6svh, 4rem);
+    padding-top: 0;
   }
 
   .title {

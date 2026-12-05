@@ -17,6 +17,7 @@
   --page-pad: clamp(1.25rem, 2.65vw, 3rem);
   --header-pad-y: 1.7rem;
   --wordmark-size: clamp(1.35rem, 2vw, 1.8rem);
+  --site-header-h: calc(var(--header-pad-y) * 2 + var(--wordmark-size) * 1.25);
   --header-label-size: clamp(0.64rem, 0.8vw, 0.78rem);
   --hero-bottom-inset: calc(
     var(--header-pad-y) + (var(--wordmark-size) - var(--header-label-size)) *
@@ -2332,6 +2333,7 @@ body {
   :root {
     --page-pad: 1.1rem;
     --header-pad-y: 1.15rem;
+    --site-header-h: max(calc(2 * 1.15rem + 44px), 5.05rem);
     --header-label-size: 0.7rem;
   }
 

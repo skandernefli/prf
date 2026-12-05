@@ -22,7 +22,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(1rem, 2vw, 1.5rem);
   padding: clamp(2rem, 4vw, 3.5rem) var(--page-pad) clamp(1.5rem, 3vw, 2.5rem);
-  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-bottom: 1px solid var(--pane-rule);
 }
 
 .chapterTitle {
@@ -144,20 +144,30 @@
 }
 
 .leftPane {
+  --pane-bg: var(--ivory);
+  --pane-fg: var(--black);
+  --pane-rule: color-mix(in srgb, var(--pane-fg) 16%, transparent);
+  --pane-rule-strong: color-mix(in srgb, var(--pane-fg) 28%, transparent);
+  --pane-muted: color-mix(in srgb, var(--pane-fg) 68%, transparent);
   display: flex;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
   grid-column: 1;
   grid-row: 1;
-  border-right: 1px solid rgb(5 5 5 / 16%);
-  background: var(--ivory);
-  color: var(--black);
+  border-right: 1px solid var(--pane-rule);
+  background: var(--pane-bg);
+  color: var(--pane-fg);
 }
 
-.leftPane .dark {
-  background: var(--ivory);
-  color: var(--black);
+.leftPane[data-theme="dark"] {
+  --pane-bg: var(--black);
+  --pane-fg: var(--ivory);
+}
+
+.leftPane .chapter {
+  background: var(--pane-bg);
+  color: var(--pane-fg);
 }
 
 .leftHeader {
@@ -168,7 +178,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0 var(--page-pad);
-  border-bottom: 1px solid rgb(5 5 5 / 14%);
+  border-bottom: 1px solid var(--pane-rule);
   font-family: var(--font-mono);
   font-size: var(--meta-size);
   letter-spacing: 0.05em;
@@ -183,7 +193,7 @@
   gap: 0.55rem;
   margin: 0;
   overflow: hidden;
-  color: var(--muted);
+  color: var(--pane-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -192,13 +202,13 @@
   width: 0.42rem;
   height: 0.42rem;
   flex: 0 0 auto;
-  background: var(--signal);
+  background: var(--pane-muted);
 }
 
 .leftHeaderProgress {
   flex: 0 0 auto;
   margin: 0;
-  color: var(--muted);
+  color: var(--pane-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -212,7 +222,7 @@
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-color: color-mix(in srgb, var(--black) 28%, transparent) transparent;
+  scrollbar-color: var(--pane-muted) transparent;
   scrollbar-width: thin;
 }
 
@@ -231,6 +241,11 @@
 }
 
 .rightPane {
+  --pane-bg: var(--ivory);
+  --pane-fg: var(--black);
+  --pane-rule: color-mix(in srgb, var(--pane-fg) 16%, transparent);
+  --pane-rule-strong: color-mix(in srgb, var(--pane-fg) 28%, transparent);
+  --pane-muted: color-mix(in srgb, var(--pane-fg) 68%, transparent);
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -241,37 +256,32 @@
   padding: clamp(1.25rem, 2.4vw, 2.25rem) var(--page-pad)
     clamp(1rem, 2vh, 1.5rem);
   overflow: hidden;
-  background: var(--black);
-  color: var(--ivory);
+  background: var(--pane-bg);
+  color: var(--pane-fg);
+}
+
+.rightPane[data-theme="dark"] {
+  --pane-bg: var(--black);
+  --pane-fg: var(--ivory);
 }
 
 .rightHeader {
   display: flex;
   flex: 0 0 auto;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
+  align-items: center;
   padding-bottom: 0.8rem;
-  border-bottom: 1px solid rgb(241 238 230 / 18%);
-  font-family: var(--font-mono);
-  font-size: var(--meta-size);
-  letter-spacing: 0.05em;
-  line-height: 1.4;
-  text-transform: uppercase;
+  border-bottom: 1px solid var(--pane-rule);
 }
 
-.rightHeaderLabel,
-.rightHeaderCount {
+.rightTitle {
   margin: 0;
-}
-
-.rightHeaderLabel {
-  color: var(--ivory);
-}
-
-.rightHeaderCount {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.9rem, 2.6vw, 2.75rem);
+  font-variation-settings:
+    "wdth" 110,
+    "wght" 760;
+  font-weight: 760;
+  letter-spacing: -0.055em;
+  line-height: 1;
 }
 
 .introCopyWrap {
@@ -293,38 +303,25 @@
 
 .introCopy {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.9rem;
   padding-block: 0.25rem;
 }
 
-.introKicker {
+.introStatement {
   margin: 0;
-  color: var(--signal);
-  font-family: var(--font-mono);
-  font-size: var(--meta-size);
-  letter-spacing: 0.05em;
-  line-height: 1.5;
+  color: var(--pane-fg);
+  font-size: var(--support-size);
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  line-height: 1.55;
   text-transform: uppercase;
 }
 
-.introTitle {
-  max-width: 12ch;
-  margin: 0;
-  font-size: clamp(2.25rem, 4.2vw, 4.5rem);
-  font-variation-settings:
-    "wdth" 108,
-    "wght" 760;
-  font-weight: 760;
-  letter-spacing: -0.045em;
-  line-height: 0.9;
-  text-wrap: balance;
-}
-
 .introDescription {
-  max-width: 42ch;
-  margin: 0.25rem 0 0;
-  color: color-mix(in srgb, var(--ivory) 78%, transparent);
-  font-size: clamp(0.95rem, 1.15vw, 1.1rem);
+  max-width: 52ch;
+  margin: 0;
+  color: var(--pane-muted);
+  font-size: var(--support-size);
   line-height: 1.6;
   text-wrap: pretty;
 }
@@ -350,20 +347,20 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
-  scrollbar-color: color-mix(in srgb, var(--ivory) 26%, transparent) transparent;
+  scrollbar-color: var(--pane-muted) transparent;
   scrollbar-width: thin;
 }
 
 .navItem {
-  border-top: 1px solid rgb(241 238 230 / 14%);
+  border-top: 1px solid var(--pane-rule);
 }
 
 .navItem:last-child {
-  border-bottom: 1px solid rgb(241 238 230 / 14%);
+  border-bottom: 1px solid var(--pane-rule);
 }
 
 .navItem[data-active="true"] {
-  background: rgb(241 238 230 / 4%);
+  background: color-mix(in srgb, var(--pane-fg) 3%, transparent);
 }
 
 .navButton {
@@ -376,7 +373,7 @@
   padding: 0.7rem 0.6rem;
   border: 0;
   background: transparent;
-  color: color-mix(in srgb, var(--ivory) 78%, transparent);
+  color: var(--pane-muted);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -386,8 +383,8 @@
 }
 
 .navButton:hover {
-  background: rgb(241 238 230 / 3%);
-  color: var(--ivory);
+  background: color-mix(in srgb, var(--pane-fg) 3%, transparent);
+  color: var(--pane-fg);
 }
 
 .navButton:focus-visible {
@@ -396,23 +393,12 @@
 }
 
 .navItem[data-active="true"] .navButton {
-  color: var(--ivory);
-}
-
-.navIndex {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--meta-size);
-  font-variant-numeric: tabular-nums;
-}
-
-.navItem[data-active="true"] .navIndex {
-  color: var(--signal);
+  color: var(--pane-fg);
 }
 
 .navLabel {
   min-width: 0;
-  font-size: clamp(0.95rem, 1.15vw, 1.15rem);
+  font-size: clamp(1.05rem, 1.15vw, 1.3rem);
   font-weight: 480;
   letter-spacing: -0.015em;
   line-height: 1.25;
@@ -420,31 +406,23 @@
 }
 
 .navItem[data-active="true"] .navLabel {
-  font-weight: 650;
+  font-weight: 600;
 }
 
-.navChapter {
-  color: var(--muted);
+.navAction {
+  position: relative;
+  display: flex;
+  min-height: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--pane-muted);
   font-family: var(--font-mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.04em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  white-space: nowrap;
+  font-size: var(--meta-size);
+  letter-spacing: 0.06em;
 }
 
-.navToggle {
-  width: 0.55rem;
-  height: 0.55rem;
-  justify-self: end;
-  border-right: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
-  transform: rotate(45deg) translate(-0.08rem, -0.08rem);
-  transition: transform 240ms ease;
-}
-
-.navItem[data-active="true"] .navToggle {
-  transform: rotate(225deg) translate(-0.08rem, -0.08rem);
+.navItem[data-active="true"] .navAction {
+  color: var(--pane-fg);
 }
 
 .navDetail {
@@ -469,9 +447,7 @@
 
 .navDetailLabel {
   margin: 0 0 0.65rem;
-  padding-left: 0.6rem;
-  border-left: 2px solid var(--signal);
-  color: var(--signal);
+  color: var(--pane-muted);
   font-family: var(--font-mono);
   font-size: var(--meta-size);
   letter-spacing: 0.04em;
@@ -491,34 +467,24 @@
 .navDetailList li {
   position: relative;
   padding-left: 0.75rem;
-  color: color-mix(in srgb, var(--ivory) 68%, transparent);
+  color: var(--pane-muted);
   font-size: 0.78rem;
   line-height: 1.45;
 }
 
 .navDetailList li::before {
   position: absolute;
-  top: 0.6em;
+  top: 0;
   left: 0;
-  width: 0.3rem;
-  height: 1px;
-  background: var(--muted);
-  content: "";
-}
-
-.navDetailNote {
-  margin: 0;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.5;
+  color: var(--pane-muted);
+  content: "—";
 }
 
 .controls {
   display: grid;
   flex: 0 0 auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid rgb(241 238 230 / 18%);
+  border-top: 1px solid var(--pane-rule);
 }
 
 .controlButton {
@@ -530,7 +496,7 @@
   padding: 0.6rem 0;
   border: 0;
   background: transparent;
-  color: var(--ivory);
+  color: var(--pane-muted);
   font-family: var(--font-mono);
   font-size: var(--meta-size);
   letter-spacing: 0.05em;
@@ -542,7 +508,7 @@
 
 .controlButton:first-child {
   padding-right: 0.9rem;
-  border-right: 1px solid rgb(241 238 230 / 18%);
+  border-right: 1px solid var(--pane-rule);
 }
 
 .controlButton:last-child {
@@ -550,7 +516,7 @@
 }
 
 .controlButton:hover:not(:disabled) {
-  color: var(--signal);
+  color: var(--pane-fg);
 }
 
 .controlButton:focus-visible {
@@ -559,7 +525,7 @@
 }
 
 .controlButton:disabled {
-  color: var(--muted);
+  color: var(--pane-muted);
   cursor: not-allowed;
 }
 
@@ -567,7 +533,7 @@
   display: grid;
   min-height: calc(100svh - var(--case-header-h));
   padding: clamp(1.5rem, 3vw, 3rem) var(--page-pad);
-  background: var(--ivory);
+  background: var(--pane-bg);
 }
 
 .introFigure {
@@ -578,19 +544,8 @@
   gap: clamp(1rem, 2vw, 1.5rem);
   margin: 0;
   padding: clamp(1.25rem, 2.5vw, 2.25rem);
-  border: 1px solid rgb(5 5 5 / 16%);
-  background: rgb(5 5 5 / 2%);
-}
-
-.introFigure::before {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, rgb(5 5 5 / 5%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(5 5 5 / 5%) 1px, transparent 1px);
-  background-size: clamp(3rem, 6vw, 5rem) clamp(3rem, 6vw, 5rem);
-  content: "";
-  pointer-events: none;
+  border: 1px solid var(--pane-rule);
+  background: color-mix(in srgb, var(--pane-fg) 2%, transparent);
 }
 
 .introImage {
@@ -605,39 +560,20 @@
   display: grid;
   min-height: 20rem;
   place-items: center;
-  border: 1px dashed rgb(5 5 5 / 24%);
-  color: var(--muted);
+  border: 1px dashed var(--pane-rule-strong);
+  color: var(--pane-muted);
   font-family: var(--font-mono);
   font-size: var(--meta-size);
   text-transform: uppercase;
 }
 
 .introCaption {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 0;
-  padding-top: 0.8rem;
-  border-top: 1px solid rgb(5 5 5 / 16%);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--meta-size);
-  letter-spacing: 0.04em;
-  line-height: 1.4;
-  text-transform: uppercase;
-}
-
-.introCaption span:last-child {
-  text-align: right;
+  display: none;
 }
 
 .mdxSection {
   min-height: calc(100svh - var(--case-header-h));
-  padding: clamp(2rem, 4vw, 3.5rem) var(--page-pad)
-    clamp(3rem, 5vw, 4.5rem);
+  padding: clamp(2rem, 4vw, 3.5rem) var(--page-pad) clamp(3rem, 5vw, 4.5rem);
   scroll-margin-top: var(--case-header-h);
 }
 
@@ -646,7 +582,7 @@
   gap: clamp(1rem, 2vw, 1.5rem);
   margin-bottom: clamp(2rem, 4vw, 3rem);
   padding-bottom: clamp(1.25rem, 2.5vw, 1.75rem);
-  border-bottom: 1px solid rgb(5 5 5 / 18%);
+  border-bottom: 1px solid var(--pane-rule);
 }
 
 .mdxSectionTitle {
@@ -669,7 +605,7 @@
 
 .mdxSectionNumber {
   flex: 0 0 auto;
-  color: var(--signal);
+  color: var(--pane-muted);
   font-family: var(--font-mono);
   font-size: var(--meta-size);
   font-weight: 400;
@@ -689,7 +625,7 @@
 
 .sectionOutlineLabel {
   margin: 0;
-  color: var(--muted);
+  color: var(--pane-muted);
   font-family: var(--font-mono);
   font-size: var(--meta-size);
   letter-spacing: 0.04em;
@@ -708,7 +644,7 @@
 
 .sectionOutline li {
   position: relative;
-  color: var(--muted);
+  color: var(--pane-muted);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   line-height: 1.5;
@@ -716,7 +652,7 @@
 
 .sectionOutline li + li {
   padding-left: 0.9rem;
-  border-left: 1px solid rgb(5 5 5 / 20%);
+  border-left: 1px solid var(--pane-rule);
 }
 
 .mdxSectionContent {
@@ -829,7 +765,7 @@
 }
 
 .processStep h4::before {
-  color: var(--signal);
+  color: var(--pane-muted);
   content: counter(process-step, decimal-leading-zero);
   font-family: var(--font-mono);
   font-size: var(--meta-size);
@@ -941,7 +877,7 @@
   width: 0.55rem;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--signal);
+  background: var(--pane-muted);
   content: "";
 }
 
@@ -1113,7 +1049,8 @@
   max-width: 100%;
   margin: 2rem 0 clamp(3rem, 6vw, 5rem);
   overflow-x: auto;
-  scrollbar-color: var(--signal) color-mix(in srgb, currentColor 12%, transparent);
+  scrollbar-color: var(--pane-muted)
+    color-mix(in srgb, currentColor 12%, transparent);
 }
 
 .tableFrame:focus-visible {
@@ -1180,10 +1117,14 @@
     gap: 0;
     padding: var(--page-pad);
     overflow: visible;
-    border-bottom: 1px solid rgb(241 238 230 / 16%);
+    border-bottom: 1px solid var(--pane-rule);
   }
 
-  .rightHeader,
+  .rightHeader {
+    display: block;
+    margin-bottom: 1rem;
+  }
+
   .navArea {
     display: none;
   }
@@ -1200,11 +1141,11 @@
     gap: 0.6rem;
   }
 
-  .introTitle {
-    max-width: 14ch;
+  .rightTitle {
     font-size: clamp(2.5rem, 11vw, 4rem);
   }
 
+  .introStatement,
   .introDescription {
     font-size: 1rem;
   }
@@ -1213,7 +1154,8 @@
     order: 1;
     display: block;
     border-right: 0;
-    background: var(--ivory);
+    background: var(--pane-bg);
+    color: var(--pane-fg);
   }
 
   .leftHeader {
@@ -1281,8 +1223,7 @@
 
   .mdxSection {
     min-height: 0;
-    padding: clamp(2rem, 7vw, 3rem) var(--page-pad)
-      clamp(3rem, 8vw, 4rem);
+    padding: clamp(2rem, 7vw, 3rem) var(--page-pad) clamp(3rem, 8vw, 4rem);
     scroll-margin-top: 1rem;
   }
 
@@ -1355,8 +1296,155 @@
   .introCopyWrap,
   .navDetail,
   .navButton,
-  .navToggle,
   .controlButton {
     transition: none;
+  }
+}
+
+@media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+  .scene {
+    --case-header-h: 0rem;
+  }
+
+  .leftPane {
+    border-right-color: var(--pane-rule);
+  }
+
+  .leftHeader {
+    display: none;
+  }
+
+  .introVisual {
+    height: calc(100svh - var(--case-header-h));
+    min-height: calc(100svh - var(--case-header-h));
+    padding: 0;
+  }
+
+  .introFigure {
+    display: block;
+    height: 100%;
+    min-height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .introImage {
+    object-fit: cover;
+  }
+
+  .rightPane {
+    --nav-action-w: clamp(7.5rem, 10.5vw, 11rem);
+    gap: 0;
+    padding: calc(var(--site-header-h) + 1.25rem) var(--page-pad)
+      clamp(1rem, 2vh, 1.5rem);
+  }
+
+  .rightHeader {
+    display: block;
+    margin: 0 calc(var(--page-pad) * -1);
+    padding: 0 var(--page-pad) 0.8rem;
+  }
+
+  .introCopyWrap {
+    display: grid;
+    min-height: 0;
+    max-height: none;
+    flex: 1 1 auto;
+    place-content: center;
+  }
+
+  .introCopy {
+    max-width: 54ch;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .introStatement {
+    max-width: 32ch;
+    margin-inline: auto;
+  }
+
+  .introDescription {
+    margin-inline: auto;
+  }
+
+  .navArea {
+    max-height: 30svh;
+    flex: 0 1 30svh;
+  }
+
+  .rightPane[data-active="true"] .navArea {
+    max-height: none;
+    flex: 1 1 auto;
+  }
+
+  .navList {
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .navList::-webkit-scrollbar {
+    display: none;
+  }
+
+  .navItem {
+    position: relative;
+  }
+
+  .navItem[data-active="true"]::after {
+    position: absolute;
+    top: 0;
+    right: var(--nav-action-w);
+    bottom: 0;
+    width: 1px;
+    background: var(--pane-rule);
+    content: "";
+    pointer-events: none;
+  }
+
+  .navButton {
+    min-height: clamp(4rem, 5.2vw, 4.75rem);
+    grid-template-columns: minmax(0, 1fr) var(--nav-action-w);
+    gap: 0;
+    padding: 0;
+  }
+
+  .navAction {
+    align-self: stretch;
+    justify-content: flex-end;
+    padding-left: 1rem;
+  }
+
+  .navAction::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    background: var(--pane-rule);
+    content: "";
+  }
+
+  .navDetailInner {
+    padding: 0 0 1rem;
+  }
+
+  .navDetailInner::before {
+    display: block;
+    height: clamp(3rem, 14vh, 9rem);
+    content: "";
+  }
+
+  .navDetailLabel {
+    margin-bottom: 0.8rem;
+  }
+
+  .controls {
+    border-color: var(--pane-rule);
+  }
+
+  .controlButton:first-child {
+    border-right-color: var(--pane-rule);
   }
 }
