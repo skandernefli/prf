@@ -3,406 +3,376 @@ import {
   ImpactLedger,
   ProcessFlow,
   ProjectTimeline,
+  PullStatement,
   TechnologyStack,
 } from "../../components/case-studies/shared/case-study-content";
 
-*Understanding the business environment, identifying the operational problems, and defining the direction of the solution.*
+*Kabri is the portfolio name for Cabanons Filiatrault, a Canadian manufacturer of custom outdoor structures. This chapter covers the business before the platform, the operational problems it created, the constraints around the project, and the decision that shaped the build.*
 
 ## 01. Overview
 
-### The business
+### The company
 
-KABRI is a Canadian company specializing in the design, manufacturing, and commercialization of cabanons (sheds) and related structures.
-
-Its business operations involve managing customers, handling product requirements, configuring customized products, preparing quotations, and coordinating the information required to move from a customer request to an order ready for production.
-
-Unlike businesses selling standardized products, customized manufacturing introduces additional complexity. Product specifications, dimensions, configurations, options, pricing, and customer requirements must remain consistent throughout the commercial and operational processes.
+Kabri is the portfolio name for Cabanons Filiatrault, a Canadian, family-run manufacturer and retailer of customized outdoor structures: sheds, garages, carports, and small houses. The business is seasonal. Canadian weather compresses selling and production into roughly four active months a year, which means the software that runs the season has to be ready before it starts and dependable while it runs.
 
 ### The project
 
-The objective of this project was to develop a centralized full-stack application capable of supporting the company's business operations through a unified digital environment.
+The project was a centralized operational platform covering the full commercial and production path: customer and contact management, a configurable product catalogue, quotation creation with negotiation history, conversion of accepted quotations into manufacturing orders, factory planning through a production calendar, and invoice and installment tracking with automated reminders.
 
-The application was designed around several core business capabilities:
+The objective was not to put a new interface in front of eight old tools. It was to replace disconnected operational software with one system in which a sale keeps its context from first contact through production and payment. Customer information, product configuration, pricing, manufacturing details, and billing would live in one place instead of being re-entered at every step.
 
-- Customer and business management.
-- Custom product configuration.
-- Product and configuration management.
-- Business operations and associated workflows.
-- Centralized information management.
-- [Additional business capabilities to document.]
+### Why this was harder than a CRUD application
 
-The challenge was not simply to develop another management interface. It was to understand how the company's business processes worked, identify the limitations of the existing environment, and translate those requirements into a coherent software solution.
+Customized manufacturing adds complexity that a standard product catalogue does not have. A quotation is not a line item; it is a configuration. Dimensions, roof type, components, materials, colours, assembly method, delivery, and customer history all affect the price and the production plan.
 
----
+That means the software has to model relationships, not just records. A customer has requirements; a product supports configurations; a configuration contains components and options; a negotiated quotation keeps its previous versions; a validated quotation becomes production and billing work. The architecture had to reflect that domain rather than force it into isolated forms.
 
-## 02. What's happening?
+## 02. The operation before the platform
 
-### Understanding the business workflow
+### Paper first, software later
 
-Before discussing the technical solution, it is important to understand what actually happens inside the business.
+The company digitized gradually. Historically, much of the operation ran on paper: quotations, bills and invoices, payroll paperwork, customer information, and operational documentation. Over time, different activities moved into software, usually one at a time and often through different external agencies.
 
-A typical business process can involve several interconnected operations:
+By the time the project started, the company was running approximately eight separate applications. Each had its own database, and integration between them ranged from limited to nonexistent.
 
-<ProcessFlow
-  label="Typical business workflow"
-  steps={[
-    {
-      title: "Customer request",
-      description: "A customer expresses interest in a product or requests a quotation.",
-    },
-    {
-      title: "Requirements",
-      description: "Customer information and specific requirements are collected.",
-    },
-    {
-      title: "Configuration",
-      description: "The requested product is configured according to the customer's needs.",
-    },
-    {
-      title: "Specifications",
-      description: "Product specifications and associated options are determined.",
-    },
-    {
-      title: "Business information",
-      description: "Relevant business information is prepared and managed.",
-    },
-    {
-      title: "Internal workflow",
-      description: "The information progresses through the company's internal workflow.",
-    },
-  ]}
-/>
+Some applications digitized paperwork without automating the process behind it. Quotation creation, for example, still required an employee to enter product components, quantities, prices, and other details by hand. The document was digital; the work was not.
 
-Each operation introduces information that must be preserved and made accessible to the next operation.
+### Working across eight systems
 
-For example, a custom product configuration is not an isolated piece of information. It is associated with a particular product, a customer requirement, and potentially a commercial operation.
+For employees, the day was fragmented by the tooling. They had to:
 
-This means that the application must support relationships between different business entities rather than treating each feature as an independent CRUD interface.
+- switch between applications to complete one task;
+- coordinate information manually between systems;
+- re-enter information that already existed somewhere else;
+- work with isolated databases that could not reconcile themselves;
+- repeat administrative work at each stage;
+- absorb inconsistent behaviour from tools built at different times by different teams;
+- navigate operational workflows that crossed systems without sharing context.
 
-### The underlying complexity
+### The quotation bottleneck
 
-The complexity comes from the relationships between business operations.
+A salesperson might work a nine-hour shift and handle 24 to 30 customers in a day. Each customer could require several quotation iterations, negotiation, and requests to add, remove, or modify components. With tools that made every change a manual re-entry exercise, quotation creation became a significant operational bottleneck.
 
-A customer may have multiple requirements. A product may support multiple configurations. A configuration may contain several options and specifications. Business users need to access and manipulate this information without introducing inconsistencies.
+The pressure was not only volume. It was that the most commercially sensitive moment in the business — pricing and re-pricing a customized product in front of a customer — was also the slowest part of the workflow.
 
-The software must therefore reflect the actual business domain instead of imposing an artificial technical structure on it.
+### How the company was organized
 
----
+The company was family-run and did not have a highly structured division of responsibilities. Employees handled overlapping tasks across sales, customer communication, administration, bills and invoices, factory planning, and other operations. In some task types, between 10 and 25 people could be involved.
 
-## 03. Before the project came to me
+That context matters for the software: the platform had to fit an organization where responsibilities were fluid, not a rigid enterprise process.
 
-### The existing environment
+## 03. The cost of fragmentation
 
-Before introducing the new application, the company's operational environment needs to be examined to understand how information was created, stored, accessed, and transferred.
-
-The investigation should identify whether existing applications, spreadsheets, databases, manual procedures, or disconnected workflows were being used.
-
-For each existing system, the following questions must be answered:
-
-- What responsibility does this system handle?
-- Which business users depend on it?
-- What information does it store?
-- Does it communicate with other systems?
-- Are users required to manually transfer information?
-- Does it duplicate information already maintained elsewhere?
-- What happens when information changes?
-- Which business processes depend on it?
-
-### Existing systems inventory
-
-| System | Responsibility | Information managed | Limitations |
-|---|---|---|---|
-| System A | [Purpose] | [Data] | [Limitations] |
-| System B | [Purpose] | [Data] | [Limitations] |
-| System C | [Purpose] | [Data] | [Limitations] |
-| Manual processes | [Purpose] | [Data] | [Limitations] |
-
-*The systems above are placeholders until the actual environment is documented.*
-
-### Existing workflow analysis
-
-Beyond individual applications, the investigation must cover how employees move information between systems.
-
-A process may technically work while still requiring unnecessary manual operations. For example, information might be entered in one application, exported, modified elsewhere, and subsequently entered again into another system.
-
-Such workflows create dependencies on employees, increase the possibility of inconsistent information, and make it difficult to maintain a reliable overview of business operations.
-
-The objective of this analysis is to identify not only what applications exist, but also how the company actually operates through them.
-
----
-
-## 04. Effects of the existing environment
-
-### Operational consequences
-
-A fragmented information environment can create consequences that extend beyond the limitations of individual applications.
+### The operational consequences
 
 <ImpactLedger
   items={[
     {
-      area: "Fragmented data",
-      description: "Business information is distributed across multiple locations, making it difficult to maintain a consistent understanding of customers, products, and business operations.",
-    },
-    {
-      area: "Customer experience",
-      description: "When information is distributed across different systems, employees may not have access to the same context when handling customer requests.",
+      area: "Fragmented information",
+      description: "Customer, product, quotation, and billing data lived in separate databases. No single system held a complete view of a sale, so answering a simple question often meant checking more than one application.",
     },
     {
       area: "Manual dependency",
-      description: "Employees become responsible for transferring, reconciling, and maintaining information that could otherwise be handled through connected application workflows.",
+      description: "Employees became the integration layer. They transferred, reconciled, and re-entered information that the software could not share, which made the business dependent on individual knowledge and attention.",
+    },
+    {
+      area: "Duplicated data",
+      description: "The same customer, product, or commercial detail could exist in several places, with no reliable way to know which copy was current.",
+    },
+    {
+      area: "Lost context",
+      description: "A quotation handed to production carried less context than it should. Customer requirements, configuration choices, and negotiation history could be separated from the record that manufacturing and billing depended on.",
     },
     {
       area: "Operational bottlenecks",
-      description: "Processes that depend on several disconnected operations become slower and more difficult to coordinate.",
+      description: "Processes that crossed systems became slower and harder to coordinate, especially quotation creation and revision during a busy sales day.",
     },
     {
-      area: "Duplicated information",
-      description: "The same information may be entered or maintained in multiple locations, increasing maintenance effort and the risk of inconsistencies.",
-    },
-    {
-      area: "Scalability",
-      description: "As the number of customers, products, configurations, and business operations increases, the complexity of maintaining the existing environment can grow disproportionately.",
+      area: "Scaling complexity",
+      description: "As customers, products, configurations, and orders increased, so did the number of manual handoffs and the effort required to keep the operation consistent.",
     },
   ]}
 />
 
-### Business impact
+These are not abstract inconveniences. In a seasonal business, every manual handoff consumes capacity during the few months when capacity is most valuable, and every inconsistency becomes a customer-facing or production-facing problem.
 
-These consequences should be evaluated in terms of their actual effects on the organization.
+### The operating model the platform had to enable
 
-The investigation should distinguish between measurable consequences, such as processing time or duplication frequency, and qualitative consequences, such as reduced visibility or increased operational complexity.
+The platform was also intended to change how work was allocated. Rather than several employees each performing an isolated administrative step, one or two designated employees could own a complete workflow:
 
-The objective is to establish a clear baseline against which the proposed solution can be evaluated.
+<ProcessFlow
+  label="Intended end-to-end operational workflow"
+  steps={[
+    {
+      title: "Customer",
+      description: "The customer is created or found, with contact and business information attached.",
+    },
+    {
+      title: "Quotation",
+      description: "One or more products are configured, priced, negotiated, and sent.",
+    },
+    {
+      title: "Manufacturing order",
+      description: "An accepted quotation becomes production work with a technical plan and schedule.",
+    },
+    {
+      title: "Invoice",
+      description: "Billing and payment installments are configured against the validated sale.",
+    },
+    {
+      title: "Customer communication",
+      description: "Quotations, production updates, and payment reminders stay attached to the same record.",
+    },
+  ]}
+/>
 
----
+This was not a workforce-reduction initiative. The objective was to reduce unnecessary administrative work, improve responsibility allocation, and free other employees to generate leads, grow the business, run the factory, and solve operational problems.
 
-## 05. The proposed solution
+### What usability meant in this business
 
-### One centralized application
+Because the platform would be used by employees with different levels of technical confidence, the requirements were concrete:
 
-The proposed direction was to develop a centralized application that brings the company's relevant business operations into a unified environment.
+- simple interfaces with minimal unnecessary navigation;
+- clear contextual information and manageable forms;
+- preservation of user progress;
+- few excess buttons and interactions;
+- relevant information shown when needed, not all at once.
 
-Instead of requiring employees to navigate disconnected applications and independently maintained information, the platform would provide a common foundation for managing customers, products, configurations, and associated business processes.
+These are business and UX requirements, not implementation claims. They shaped every screen, and they explain later decisions such as loading customer details in a drawer and carrying customer context from one workflow into the next.
 
-### Solution principles
+## 04. The architectural decision
 
-**Centralized information management**
+### Three approaches
 
-Business entities should have a consistent representation within the application, reducing unnecessary duplication and providing a common source of information.
+The team considered three broad directions.
 
-**Connected business operations**
+**Consolidate the existing applications.** This would have meant understanding several architectures and technology stacks, refactoring legacy applications, standardizing behaviour, building or adapting APIs, implementing access control, handling integrations, and maintaining multiple legacy codebases. It would have retained much of the original complexity. Not selected.
 
-Features should interact through defined relationships and workflows rather than operating as isolated modules.
+**Keep one application and integrate commercial products.** This introduced third-party dependencies, external API limitations, reduced control, vendor support dependency, documentation and integration uncertainty, and limited flexibility. Adapting commercial products to the company's specific workflows would have been difficult. Not selected.
 
-**Flexible product configuration**
+**Build a new centralized platform.** A new application, a coherent data structure, cleaning and normalization of legacy data, migration of relevant information, reimplementation of business workflows, and integration between business processes. Selected.
 
-The platform should support the company's product customization requirements while maintaining consistency between product definitions, configuration options, and associated information.
+### Why a new platform
 
-**Maintainable architecture**
+The reason was scope. Consolidation would have preserved the underlying fragmentation and multiplied the number of legacy codebases to maintain. Assembling commercial products would have moved control to vendors and forced the company's specific workflows into software designed for someone else. A new platform was the only option that addressed the cause of the problem rather than the interface.
 
-The application should be structured so that business capabilities can evolve without requiring unrelated parts of the platform to be redesigned.
-
-**Operational usability**
-
-The interface should reflect the actual responsibilities and workflows of business users, making complex operations accessible through a coherent experience.
-
-### Expected transformation
-
-The intended transformation is a move from disconnected operational processes toward a centralized application in which business information and operations can be managed within a shared environment.
-
----
-
-## 06. Existing environment and feasibility study
-
-Before implementation, the existing environment must be studied in enough detail to determine what should be retained, integrated, replaced, or redesigned.
-
-This phase establishes the technical and operational boundaries of the project.
-
-### Business requirements investigation
-
-Each business requirement should be translated into an explicit functional responsibility.
-
-For example, customer management requires more than displaying a customer list. It requires understanding how customer information is created, updated, associated with business operations, and retrieved throughout the application.
-
-Similarly, product configuration requires identifying which properties are configurable, which combinations are valid, and how configuration information is represented and persisted.
-
-### Existing technology assessment
-
-The assessment should cover:
-
-- Existing databases and data structures.
-- Existing application interfaces.
-- Available APIs and external integrations.
-- Authentication and access management.
-- Existing data formats and business rules.
-- Infrastructure and deployment constraints.
-- Data ownership and migration requirements.
-
-### Gap analysis
-
-The gap analysis compares the existing environment with the capabilities required by the proposed platform.
-
-| Area | Existing situation | Required capability | Proposed direction |
-|---|---|---|---|
-| Customers | [Current process] | Centralized management | Customer module |
-| Products | [Current process] | Structured product management | Product module |
-| Configuration | [Current process] | Flexible customization | Configuration engine |
-| Business operations | [Current process] | Connected workflows | Business management module |
-| Data | [Current process] | Consistent information | Centralized data model |
-
-### Feasibility and constraints
-
-The feasibility study should also identify technical constraints, dependencies, and implementation risks.
+The platform was also intended to be self-hosted rather than dependent on a collection of commercial third-party systems.
 
 <DecisionNote
-  question="Which existing processes should be retained, integrated, replaced, or redesigned?"
-  direction="Some processes may be simplified, others integrated, and others redesigned entirely."
-  tradeoff="Define a realistic technical scope that satisfies the business requirements without introducing unnecessary complexity."
+  question="How should eight disconnected applications be replaced without losing the business information they hold?"
+  direction="Build one centralized platform on a cleaned, normalized data model, and migrate the information that still has operational value."
+  tradeoff="Higher upfront engineering and data work in exchange for a coherent system, one data model, and workflows that match how the company actually sells and builds."
 />
 
----
+## 05. Scope, sequence and deadline
 
-## 07. Implementation strategy and project plan
+### The initial functional scope
 
-### Defining the implementation approach
+The first deliverable was planned around eight functional areas:
 
-Once the business requirements and existing environment have been understood, the next step is to translate them into an implementation plan.
+1. User management, roles, and scopes.
+2. Inventory management.
+3. Calendar management.
+4. Codes management.
+5. Bills and billing management.
+6. Product and manufacturer management.
+7. Order management.
+8. Customer management.
 
-The application should be developed around clearly defined business capabilities, with dependencies between modules identified before implementation begins.
+### Implementation order
 
-A possible decomposition is:
+The delivery order was chosen around dependencies, not perceived importance:
 
-1. Core application foundation.
-2. Customer and business management.
-3. Product and configuration management.
-4. Business workflows and operations.
-5. API integration and data communication.
-6. Validation, testing, and refinement.
-7. Deployment and stabilization.
-
-### Dependency analysis
-
-The implementation order matters.
-
-For example, product configuration depends on a clear understanding of product definitions and their relationships. Similarly, business workflows may depend on customer and product information being available through consistent interfaces.
-
-Developing dependent modules without first establishing their underlying data structures can introduce unnecessary rework.
-
-### Scope management
-
-Each feature should be associated with:
-
-- A defined business requirement.
-- Its corresponding application responsibility.
-- Its dependencies.
-- Its expected inputs and outputs.
-- Its validation rules.
-- Its acceptance criteria.
-
-This creates traceability between what the business needs and what the engineering team implements.
-
----
-
-## 08. Tools and technology stack
-
-### Application technologies
-
-<TechnologyStack
-  groups={[
+<ProcessFlow
+  label="Implementation order"
+  steps={[
     {
-      category: "Frontend",
-      tools: ["Next.js"],
-      responsibility: "Application interface and frontend architecture",
+      title: "Customer management",
+      description: "Almost every other workflow needs a customer, so this came first.",
     },
     {
-      category: "Backend",
-      tools: ["Node.js"],
-      responsibility: "Server-side application logic",
+      title: "Product and quotation management",
+      description: "Product definitions and components provide the inputs a quotation configures and prices.",
     },
     {
-      category: "API",
-      tools: ["GraphQL", "REST"],
-      responsibility: "Structured data operations, resource-oriented communication, and integrations",
+      title: "Manufacturing and order management",
+      description: "Production work begins from a validated quotation, so it follows the commercial record.",
     },
     {
-      category: "Language",
-      tools: ["[Confirm language]"],
-      responsibility: "Application implementation",
+      title: "Calendar management",
+      description: "Factory planning depends on manufacturing orders already existing with dates.",
     },
     {
-      category: "Database",
-      tools: ["[Confirm database]"],
-      responsibility: "Persistent business information",
-    },
-    {
-      category: "UI",
-      tools: ["[Confirm UI libraries]"],
-      responsibility: "Interface components and styling",
-    },
-    {
-      category: "Infrastructure",
-      tools: ["[Confirm environment]"],
-      responsibility: "Hosting and deployment",
+      title: "Bills and billing management",
+      description: "Billing attaches to the validated sale and the commercial data built in earlier phases.",
     },
   ]}
 />
 
-### Technology selection rationale
+The sequence reflects technical dependency, not business importance. Customer management came first because every other module needs a customer identity. Product definitions came before quotation creation because a quotation configures a product. Manufacturing followed validated quotations, calendar followed manufacturing, and billing followed the commercial record.
 
-The technology choices should be evaluated according to their contribution to the application's requirements.
+### The deadline
 
-Next.js provides the foundation for the frontend application, while Node.js supports the server-side implementation and business logic.
-
-GraphQL and REST provide complementary communication approaches. Their respective responsibilities should be documented according to the actual API design, rather than assuming that both interfaces expose identical functionality.
-
-The final architecture should explain why each technology was selected, what responsibility it owns, and how it interacts with the rest of the platform.
-
----
-
-## 09. Project timeline
-
-**February 2025 – May 2025**
-
-The project covered approximately four months of development.
+The project was handed to the team in February 2025. The selling season opened in May, and the contractual deadline was tied to it. The desired production launch was approximately two weeks before the season. That buffer was deliberate: it gave the team time to find and fix problems before the business depended on the system at full volume.
 
 <ProjectTimeline
   entries={[
     {
       timing: "February 2025",
-      phase: "Discovery and foundation",
-      description: "Business understanding, requirements, technical investigation, initial architecture",
+      phase: "Handover and foundation",
+      description: "Business requirements, existing-system analysis, architecture, and the parallel tracks of application, data, and design.",
     },
     {
-      timing: "March 2025",
-      phase: "Core development",
-      description: "Application foundation, primary business modules, API implementation",
+      timing: "February – April 2025",
+      phase: "Feature delivery",
+      description: "Customer, product, quotation, manufacturing, and calendar work delivered feature by feature across the stack.",
     },
     {
-      timing: "April 2025",
-      phase: "Feature development",
-      description: "Product configuration, business workflows, integration and refinement",
+      timing: "Two weeks before season",
+      phase: "Target launch",
+      description: "Production launch before the May season, leaving a short window to correct issues under real data.",
     },
     {
       timing: "May 2025",
-      phase: "Finalization",
-      description: "Testing, corrections, stabilization and delivery",
+      phase: "Season opens",
+      description: "The platform enters full operational use for the selling and production season.",
     },
   ]}
 />
 
-*This is a provisional phase allocation, not a verified historical task log. Replace it with the actual milestones and dates.*
+### The constraints that shaped delivery
 
-### Project constraints
+The team worked under conditions that explain most of the engineering trade-offs documented in the next chapter:
 
-The timeline should also document the conditions under which the project was delivered:
+- **A fixed seasonal deadline.** The launch could not slip into the season.
+- **A small team with split responsibilities.** One application engineer, one data engineer, one designer; no dedicated QA, SRE, or security role.
+- **Legacy data.** The application had to sit on a new schema derived from multiple old databases, with all the cleaning and normalization that implies.
+- **No dedicated test environment.** There were no separate test servers; ETL ran locally; application and database changes had to be coordinated manually.
+- **Budget limits.** Infrastructure and tooling had to stay proportionate to an internal business system.
 
-- Available development resources.
-- Business stakeholder availability.
-- Technical dependencies.
-- Existing system constraints.
-- Scope changes during development.
-- Testing and delivery expectations.
+## 06. Team and delivery model
 
-Understanding these constraints is essential when evaluating engineering decisions and implementation trade-offs.
+### Responsibilities
 
----
+Three people built the platform, with clearly separated ownership.
+
+| Role | Responsibility |
+|---|---|
+| Application engineering (me) | Requirements analysis, application architecture, application structure, designer coordination, frontend implementation, backend implementation, business logic, application-side database integration, feature delivery, technical decisions |
+| Data engineering | Existing database analysis, data structure analysis, duplicate identification, new schema design, data cleaning and normalization, ETL, data migration |
+| UX/UI design | Wireframes and UX/UI design, produced in parallel; I implemented the supplied designs |
+
+I did not design the new database schema, perform the ETL, or write the migration SQL. I built the application, the migration mechanism that ran that SQL, and the integration between the application and the migrated model.
+
+### How the work moved
+
+The team established the global architecture first, then built feature by feature across the stack. The model was not "backend first, then frontend". Each feature moved through the same sequence:
+
+<ProcessFlow
+  label="Feature delivery sequence"
+  steps={[
+    {
+      title: "Understand the requirement",
+      description: "Clarify the business operation and the expected behaviour with the customer.",
+    },
+    {
+      title: "Understand the data",
+      description: "Identify the entities, relationships, and legacy data the feature depends on.",
+    },
+    {
+      title: "Coordinate with design",
+      description: "Align the interface with the wireframes and the workflow the employees actually follow.",
+    },
+    {
+      title: "Implement application logic",
+      description: "Build the backend behaviour, validation, and persistence.",
+    },
+    {
+      title: "Implement the interface",
+      description: "Build the screens and interactions, including states and edge cases.",
+    },
+    {
+      title: "Integrate",
+      description: "Connect the feature to the modules and workflows around it.",
+    },
+    {
+      title: "Test and validate",
+      description: "Exercise the workflow with real scenarios and correct what fails.",
+    },
+  ]}
+/>
+
+In parallel, I worked on architecture and the application foundation, the data engineer analyzed the existing databases and built the new schema and ETL, and the designer prepared wireframes and interface designs. Weekly meetings with the customer — sometimes two or three per week — clarified requirements, validated assumptions, reviewed workflows, and resolved uncertainty.
+
+Working incrementally was how a three-person team met a seasonal deadline: no layer was finished in isolation, and design, data, and application work stayed aligned.
+
+## 07. Technology stack
+
+<TechnologyStack
+  groups={[
+    {
+      category: "Application framework",
+      tools: ["Next.js 15", "React 18"],
+      responsibility: "Staff-facing application, Pages Router, server-side rendering, route protection",
+    },
+    {
+      category: "Runtime",
+      tools: ["Node.js"],
+      responsibility: "Server-side application logic and build tooling",
+    },
+    {
+      category: "Business API",
+      tools: ["GraphQL", "Apollo Server 3"],
+      responsibility: "Domain queries and mutations, schema composition, declarative authorization",
+    },
+    {
+      category: "REST surface",
+      tools: ["Express.js"],
+      responsibility: "PDF and Excel generation, uploads, email-template preview",
+    },
+    {
+      category: "Database",
+      tools: ["MySQL", "Sequelize 6"],
+      responsibility: "Relational model, persistence, custom migration runner",
+    },
+    {
+      category: "File storage",
+      tools: ["Local filesystem", "Azure Blob Storage"],
+      responsibility: "Uploaded logos and profile images, configurable storage mode",
+    },
+    {
+      category: "UI and i18n",
+      tools: ["Mantine 7", "i18next"],
+      responsibility: "Interface components, forms, French and English locales",
+    },
+    {
+      category: "Documents",
+      tools: ["Puppeteer", "Handlebars", "excel4node"],
+      responsibility: "Quotation and manufacturing PDFs, Excel exports, email templates",
+    },
+    {
+      category: "Build and monorepo",
+      tools: ["Yarn workspaces", "Turborepo", "esbuild"],
+      responsibility: "Two deployables from one repository, bundled backend runtime",
+    },
+    {
+      category: "Infrastructure",
+      tools: ["Docker", "Sentry"],
+      responsibility: "Reproducible runtime, error reporting",
+    },
+  ]}
+/>
+
+### Why these choices
+
+Next.js and React gave the staff application one language across interface and application logic, with server-side rendering for authenticated pages and a component model suited to a form-heavy internal tool. Node.js kept the backend in the same language and allowed the team to share conventions across the stack.
+
+GraphQL fit the data. A quotation screen needs an order with its customer, products, components, pricing, and history in one request; a REST endpoint per view would have multiplied round trips and forced the frontend to stitch records together. Express hosted both the GraphQL endpoint and the small REST surface needed for PDFs, Excel exports, uploads, and template previews.
+
+MySQL with Sequelize offered a relational model for the domain's many-to-one and one-to-many relationships, and MariaDB compatibility matched the company's existing infrastructure. Docker made the runtime reproducible, which mattered because PDF generation depends on a real Chrome installation.
+
+The monorepo and build tooling — Yarn workspaces, Turborepo, esbuild — existed to keep two deployables building consistently from one repository and to produce a small, self-contained backend artifact.
+
+<PullStatement attribution="The shift">
+  Eight disconnected tools became one platform, and a sale became one continuous record: customer, configuration, negotiated quotation, manufacturing order, and invoice.
+</PullStatement>

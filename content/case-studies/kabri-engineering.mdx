@@ -1,685 +1,801 @@
 import {
   CaseStudySection,
   CodeExcerpt,
+  DecisionNote,
+  ImpactLedger,
+  ProcessFlow,
   PullStatement,
   SystemMap,
 } from "../../components/case-studies/shared/case-study-content";
 
-*The technical investigation, architecture, implementation, and engineering decisions behind the application.*
+*This chapter describes how the platform was built: the architecture, the domain model, the difficult parts, and the decisions and trade-offs behind them. Claims are grounded in the available repository snapshot where the code can prove them and in the project record otherwise; where the two disagree, the disagreement is reported rather than smoothed over.*
 
-## 01. Engineering overview
+## 01. Architecture
 
-The engineering phase translates the business requirements into a functional software architecture.
+### How to read this chapter
 
-At this stage, the focus shifts from understanding what the business needs to determining how those needs should be represented, implemented, validated, and maintained.
+The repository available for this case study is an incomplete historical snapshot, not the final production branch. It contains the monorepo, both deployable applications, the backend framework, the migration mechanism, and the order, customer, and product modules. It does not contain the final calendar or invoice implementation, and its generated migration index has drifted from the migration files on disk.
 
-The application must support multiple interconnected business domains while preserving clear responsibilities between the frontend, backend, API interfaces, and persistence layer.
+That distinction matters. Where the code is available, implementation claims are tied to what the snapshot can prove. Where it is not — manufacturing orders, calendar, invoicing — the workflow is described as delivered business behaviour without inventing schemas, endpoints, or libraries. Metrics are not invented either; the outcome section states what is established and what is not.
 
-The engineering study should therefore cover the complete application lifecycle, beginning with domain analysis and ending with deployment, maintenance, and future evolution.
+### A modular monolith
 
-### Engineering objectives
-
-- Establish a coherent application architecture.
-- Translate business concepts into technical domain models.
-- Define clear responsibilities between frontend and backend.
-- Design the GraphQL and REST communication layers.
-- Implement customer and business management capabilities.
-- Develop a flexible custom product configuration mechanism.
-- Maintain data consistency across related entities.
-- Establish predictable validation and error-handling behavior.
-- Ensure the platform can evolve without excessive coupling.
-
----
-
-## 02. Functional and technical requirements
-
-### Functional requirements
-
-Functional requirements describe the operations that the application must allow its users to perform.
-
-Each requirement should be expressed from the perspective of a business operation, independently of its technical implementation.
-
-For example, customer management may involve creating customer records, updating their information, retrieving existing records, and associating customers with other business entities.
-
-Product configuration introduces a different set of responsibilities: presenting configurable product options, collecting selections, validating combinations, and preserving the resulting configuration.
-
-These operations must be documented individually, including their expected behavior and dependencies.
-
-### Non-functional requirements
-
-Non-functional requirements describe the qualities that the application must maintain while performing its business operations.
-
-The technical study should evaluate:
-
-- **Maintainability:** Whether application responsibilities are sufficiently separated to support future modifications.
-- **Scalability:** Whether the architecture can accommodate growth in users, products, and business information.
-- **Performance:** Whether data retrieval, configuration operations, and application interactions remain responsive.
-- **Reliability:** Whether operations produce predictable results and preserve data integrity.
-- **Security:** Whether access to business information and application operations is properly controlled.
-- **Usability:** Whether the application supports actual business workflows without unnecessary complexity.
-- **Consistency:** Whether the same business entity maintains a coherent representation across different modules.
-
-### Requirements traceability
-
-Each functional requirement should be linked to its implementation location, API operations, data entities, and corresponding tests.
-
-This creates a traceable relationship between the original business need and the technical solution.
-
----
-
-## 03. Domain analysis and business modeling
-
-### Understanding the business domain
-
-Before designing the database or API, the business concepts must be identified and their relationships understood.
-
-The application should reflect the company's actual business domain.
-
-A customer, for example, is not simply a database record. It is a business entity with attributes, lifecycle operations, and relationships to other entities.
-
-Likewise, a configurable product should be modeled according to its actual business rules rather than as an arbitrary collection of frontend form fields.
-
-### Domain boundaries
-
-The application can be studied through several logical domains:
-
-**Customer domain**
-
-Responsible for customer identity, contact information, customer records, and relationships with other business operations.
-
-**Business management domain**
-
-Responsible for the business-related entities and processes that users need to manage.
-
-**Product domain**
-
-Responsible for product definitions, properties, availability, and product-related information.
-
-**Configuration domain**
-
-Responsible for configurable properties, available options, selection rules, and the representation of customized products.
-
-**Operational domain**
-
-Responsible for the workflows that connect the different business capabilities.
-
-These are conceptual boundaries. Their exact implementation should be established from the actual source code and data model.
-
-### Entity relationship analysis
-
-For every domain entity, the engineering study should identify:
-
-- Its unique identity.
-- Its attributes.
-- Its relationships with other entities.
-- Its ownership and lifecycle.
-- Its validation rules.
-- Its persistence requirements.
-- Its dependencies on other domains.
-
-The resulting model should become the foundation for API contracts and database design.
-
----
-
-## 04. System architecture
-
-### Architectural overview
-
-The platform should be documented as a system of cooperating application layers.
-
-The frontend is responsible for presenting business operations and collecting user interactions. The backend owns server-side responsibilities, including business logic, validation, and data operations. API interfaces expose the required capabilities to the frontend and other consumers.
-
-The persistence layer maintains the application's business information.
-
-The architecture documentation should explain how requests move between these layers and where each responsibility is implemented.
-
-### Logical architecture
+Kabri is a modular monolith: one Next.js frontend, one Node.js backend, one relational database. GraphQL and REST run in the same process and share the same connection pool, configuration, and authentication primitives. For an internal tool used by a small staff population, that keeps deployment and reasoning simple. Splitting into services would have added operational cost without a scaling need.
 
 <SystemMap
-  label="Conceptual architecture only. The actual project implementation may differ."
+  label="Application architecture as implemented in the repository snapshot."
   layers={[
-    { name: "Users", components: ["Business users"] },
-    { name: "Frontend", components: ["Next.js application"] },
-    { name: "Interfaces", components: ["GraphQL API", "REST API"] },
-    { name: "Backend", components: ["Node.js", "Business logic", "Data access"] },
-    { name: "Persistence", components: ["Database"] },
+    {
+      name: "Users",
+      components: ["Sales", "Invoicing", "Factory management", "Administrators"],
+    },
+    {
+      name: "Frontend",
+      components: ["Next.js 15 · Pages Router", "React 18 · Mantine 7", "Apollo Client 3"],
+    },
+    {
+      name: "Interfaces",
+      components: ["GraphQL · /graphql", "REST · /api/v1/*"],
+    },
+    {
+      name: "Backend",
+      components: ["Express 4 · Apollo Server 3", "Domain modules and plugins", "Documents · email · scopes"],
+    },
+    {
+      name: "Persistence",
+      components: ["MySQL · Sequelize 6", "Filesystem / Azure Blob", "SMTP · Sentry"],
+    },
   ]}
 />
 
-### Architectural responsibilities
+### Three properties that recur
 
-The frontend should not become the owner of business rules that must remain consistent across different consumers.
+**One deployable backend.** GraphQL and REST share one process, one Sequelize connection pool, one configuration, and the same authentication primitives. This keeps operational complexity low for a small internal user base and removes a whole class of distributed-system failure.
 
-Likewise, the API layer should not become a place where unrelated business responsibilities are mixed together.
+**A module-oriented backend.** Business domains live under `apps/backend/src/main/app` — orders, customers, products — and cross-cutting capabilities under `apps/backend/src/main/plugins` — users, accesses, options, currency, email templates, activity logs, and common infrastructure. Each module exports a GraphQL schema fragment, resolvers, and optionally a REST controller and cron jobs.
 
-The backend should provide the authoritative implementation of business operations, while the data access layer should manage persistence and retrieval.
+**Schema composition at startup.** `makeExecutableSchema` combines a base schema, directive definitions, plugin schemas, and module schemas. Directive transformers then wrap field resolvers. Authorization becomes declarative: the schema states what a field requires, and the directive layer enforces it before the resolver runs.
 
-The exact boundaries between these responsibilities should be verified against the implementation.
+### A trace of the hosting history
 
----
+The backend entry point contains a Phusion Passenger compatibility branch: if the `PhusionPassenger` global exists, it configures Passenger and passes the string `"passenger"` instead of a TCP port. That is a concrete remnant of an earlier Plesk/Passenger hosting stage, and it explains a discrepancy in the deployment story later in this chapter.
 
-## 05. Frontend engineering — Next.js
+## 02. Frontend and backend responsibilities
 
-### Application structure
+### What the frontend owns
 
-The frontend is the primary interaction layer between business users and the platform.
+The frontend is the staff workspace: dashboard, customer list and detail, order and quotation list and editor, order history drawer, manufacturing-order print modal, and administration screens for users, roles and scopes, cities, currencies, options, and email templates. It also owns:
 
-Its responsibility extends beyond rendering interfaces. It must organize business functionality into coherent modules, manage application navigation, communicate with backend services, and present business information in a predictable manner.
+- client-side form state and validation, using Mantine forms and Zod schemas;
+- the product configuration experience: component selection, dimensions, roof options, secondary product, assembly method;
+- client-side price totals before submission;
+- Apollo cache management and pagination;
+- locale handling, with French as the default and English as the secondary language, and route protection through Next.js middleware.
 
-The frontend architecture should document how pages, layouts, reusable components, and feature-specific modules are organized.
+### What the backend owns
 
-### Feature organization
+The backend owns persistence and business rules. It validates identifiers and relational consistency, creates and versions orders, copies component selections, persists pricing fields, generates documents, sends email, enforces authentication and scope-based authorization, and records activity logs.
 
-The application should be studied according to its functional areas rather than only its route structure.
+### Two consequences of the split
 
-For each feature, document:
+**Pricing is calculated on the client and persisted by the server without recalculation.** This is fast to iterate and keeps the server simple, but it makes financial totals client-authoritative. I treat it as a deliberate trade-off with a clear integrity limitation, not as a hidden flaw.
 
-- Its entry points and navigation.
-- Its main components.
-- Its data dependencies.
-- Its communication with backend APIs.
-- Its state management responsibilities.
-- Its loading, validation, and error states.
-- Its interactions with other application modules.
+**Frontend route protection is not backend authorization.** Next.js middleware calls a `MeQuery` and redirects unauthenticated users. The actual security boundary is the GraphQL directive layer. The middleware is a usability mechanism, not a security control.
 
-### Data and state management
+### Authentication transport
 
-An important engineering consideration is the distinction between server-owned data and temporary interface state.
+The frontend stores the JWT in a JavaScript-readable cookie named `tkr_auth_token` and attaches it as `Authorization: Bearer <token>` through an Apollo link. The same cookie is read during server-side rendering. This is simple and works with SSR, but it exposes the token to any script running in the page. I revisit that trade-off in the security section.
 
-Customer information, product definitions, and persisted configurations should be treated as application data with explicit backend ownership.
+## 03. GraphQL first, REST where it fits
 
-Temporary selections, modal visibility, form interactions, and other interface-specific values have different lifecycles.
+### GraphQL as the business API
 
-Documenting this distinction helps prevent duplicated sources of truth and unnecessary synchronization logic.
+GraphQL is the default for domain operations. In the order module alone, the schema exposes:
 
-### Component architecture
+- `getOrder`, `getOrders`, `getNextOrderNumber`;
+- `createOrder`, `updateOrder`, `deleteOrder`;
+- `getSubmissionHistory`, `getComments`, `getPriceNotes`;
+- `getManufactoringOrder` — the spelling is the project's;
+- `sendMail`.
 
-Reusable components should represent stable interface responsibilities, while business-specific components should remain associated with the features that own their behavior.
+Customer, product, user, access, option, currency, and email-template modules expose their own query and mutation fields in the same composed schema.
 
-The goal is to avoid both extremes: excessive duplication and an overly generic component system that makes business-specific behavior difficult to understand.
+Custom scalars (`Date`, `DateOnly`, `EmailAddress`, `URL`, `Void`, `Unknown`) normalize transport concerns, and three directives carry most of the cross-cutting policy:
 
----
+- `@isAuthenticated` verifies the bearer token, loads the user, and checks `isActive`.
+- `@hasAccess(slug, scopes, all)` checks a role's scopes within a scope group; administrators bypass the check.
+- `@isCustomerAuthenticated` is the customer-contact variant.
 
-## 06. Backend engineering — Node.js
+This is a clean expression of authorization: the schema states what a field requires, and the directive transformer enforces it before the resolver runs.
 
-### Backend responsibilities
+### A representative request path
 
-The backend is responsible for implementing the application's business operations and maintaining the integrity of business information.
-
-It receives requests through the exposed API interfaces, validates incoming data, executes the corresponding operations, and communicates with the persistence layer.
-
-The backend should be studied in terms of its internal organization, not just its exposed endpoints.
-
-### Business logic organization
-
-A technical investigation should identify where each responsibility lives.
-
-For example:
-
-- Request handling and API resolvers.
-- Business service operations.
-- Input validation.
-- Domain-specific rules.
-- Data access and persistence.
-- External service communication.
-- Error translation and handling.
-
-A clear separation makes it possible to understand whether a business operation is implemented once and reused across different entry points.
-
-### Request lifecycle
-
-For each important operation, document the full lifecycle. The sequence below restates the conceptual steps above; it is not a verified trace of the project's implementation.
-
-<CodeExcerpt
-  title="Request lifecycle"
-  language="Conceptual sequence · not source code"
-  code={`1. The frontend initiates a request.
-2. The API layer receives and validates the request structure.
-3. The appropriate backend operation is executed.
-4. Business rules are evaluated.
-5. Required data is retrieved or modified.
-6. The result is returned through the API.
-7. The frontend updates its representation of the business state.`}
+<ProcessFlow
+  label="GraphQL request path"
+  steps={[
+    {
+      title: "Browser page",
+      description: "A staff page issues a query or mutation through Apollo Client.",
+    },
+    {
+      title: "Apollo Client",
+      description: "The request is sent to /graphql with the bearer token attached by an Apollo link.",
+    },
+    {
+      title: "Apollo Server",
+      description: "The operation is parsed and resolved against the composed schema.",
+    },
+    {
+      title: "Directive layer",
+      description: "The field resolver is wrapped by @isAuthenticated and @hasAccess, which load the user and role scopes.",
+    },
+    {
+      title: "Resolver",
+      description: "The resolver executes business logic, usually inside a transaction or a small set of queries.",
+    },
+    {
+      title: "MySQL",
+      description: "Sequelize reads and writes the domain rows; the response returns through Apollo to the normalized client cache.",
+    },
+  ]}
 />
 
-This lifecycle should be documented with actual implementation examples for the most important operations.
+The directive layer is not free: `@isAuthenticated` performs a user lookup on every protected field resolution, and `@hasAccess` performs a scope query. For an internal application with a small user base this is acceptable. At higher traffic it would be an obvious caching target.
 
----
+### Why REST still exists
 
-## 07. API engineering — GraphQL and REST
+REST is not a second business API. It exists where GraphQL is a poor fit.
 
-### API architecture
+| Responsibility | Route (repository-confirmed) | Reason |
+|---|---|---|
+| Quotation and manufacturing-order PDF | `POST /api/v1/order/:action/:orderId` | Binary response, browser automation, file download |
+| Excel export | `POST /api/v1/order/excel/:orderId` | Binary spreadsheet generation |
+| Logo upload | `POST /api/v1/options/upload-logo` | Multipart upload into filesystem or blob storage |
+| Profile-picture upload | `POST /api/v1/users/upload-profile` | Multipart upload |
+| Email-template preview | `GET /api/v1/email-template-content/preview/:slug/:language` | Rendered HTML preview for staff |
 
-The application uses GraphQL and REST as communication interfaces.
+The separation is pragmatic rather than philosophical: GraphQL handles structured data, REST handles streams and multipart payloads.
 
-The engineering study should identify the responsibility of each interface and the reasons behind its usage.
+### Two API issues worth naming
 
-Using multiple API paradigms requires clear boundaries. Without them, the application can develop duplicated operations, inconsistent validation, and multiple representations of the same business information.
+**The Excel route is shadowed.** The generic order export route `/:action/:orderId` is registered before `/excel/:orderId`. Express matches in declaration order, so `POST /api/v1/order/excel/:id` is captured by the generic route, whose allow-list contains only `quote` and `manufacturing_order`, and is rejected with HTTP 400. The Excel endpoint is therefore effectively unreachable.
 
-### GraphQL
+**Authorization is uneven across REST.** The manufacturing-order export checks the `manufacturing-order:create` scope, while the quotation export and the Excel route require only a valid token. The email-template preview route has its `auth` middleware commented out.
 
-The GraphQL implementation should be documented through its schema, types, queries, mutations, resolvers, and associated business operations.
+Both are small code defects with real consequences, and both belong in a release checklist rather than in a narrative of architectural success.
 
-The schema represents the data structures and operations exposed to GraphQL consumers.
+## 04. The data model: the order is the quotation
 
-Queries are responsible for retrieving information, while mutations expose operations that modify application state.
+### Technology and conventions
 
-Resolvers connect these operations to the backend implementation.
+The application uses a MySQL database accessed through Sequelize 6. Tables use a `tbl_` prefix configured through `TKR_SQL_DB_PREFIX`. Models are TypeScript classes with explicit attribute interfaces, and timestamps are enabled per model.
 
-The technical analysis should examine how types relate to domain entities, how nested data is retrieved, how input objects are validated, and how authorization and error handling are applied.
+Two conventions are worth noting. Schema evolution uses a custom migration runner rather than the Sequelize CLI. Monetary values on the order are stored as scaled integers — multiplied by 1000 on write and divided on read, through Sequelize getters and setters — which is a sensible precision strategy for a schema that otherwise uses floating-point column types.
 
-### REST
+### Core relationships
 
-The REST interface should be documented through its resources, HTTP methods, request structures, response formats, and status codes.
-
-For each endpoint, establish:
-
-- Its business responsibility.
-- Its HTTP method and route.
-- Required parameters.
-- Request body structure.
-- Response structure.
-- Validation behavior.
-- Error responses.
-- Authentication and authorization requirements.
-
-### GraphQL and REST coexistence
-
-An important part of the study is identifying whether the two interfaces serve separate responsibilities or expose overlapping business capabilities.
-
-If both interfaces interact with the same underlying domain, their behavior should remain consistent.
-
-Shared business rules should ideally reside in common backend operations rather than being independently reimplemented in GraphQL resolvers and REST controllers.
-
----
-
-## 08. Data architecture and persistence
-
-### Data modeling
-
-The database is responsible for maintaining the persistent representation of the application's business domain.
-
-Its design should be evaluated against the relationships identified during domain analysis.
-
-The study should identify entities, attributes, primary keys, foreign keys, cardinality, constraints, and indexing requirements.
-
-Particular attention should be given to entities that participate in multiple business workflows.
-
-### Data integrity
-
-The platform must preserve consistency when related information is created, updated, or deleted.
-
-For example, changes to product information may affect how product configurations are interpreted. Similarly, customer records may be referenced by several business operations.
-
-The engineering study should establish how referential integrity is maintained, how dependent operations are handled, and whether transactional boundaries are necessary.
-
-### Persistence strategy
-
-Document how the backend interacts with the database, including the use of repositories, ORM models, query builders, or direct database operations.
-
-Also identify how migrations, schema evolution, data initialization, and backup procedures are handled.
-
-### Data lifecycle
-
-For each major entity, document its creation, modification, archival, and deletion behavior.
-
-This is especially important for business information that may need to remain historically consistent even when its original source data changes.
-
----
-
-## 09. Custom product configuration engine
-
-### Business requirement
-
-Custom product configuration is one of the central technical challenges of the platform.
-
-Unlike a conventional product catalog, a configuration system must represent the relationship between a product and its possible variations.
-
-The user must be able to select relevant properties and options while the application ensures that the resulting configuration follows the business rules.
-
-### Configuration model
-
-The technical investigation should identify:
-
-- Configurable product attributes.
-- Available options for each attribute.
-- Required and optional selections.
-- Dependencies between options.
-- Mutually exclusive combinations.
-- Default values.
-- Validation rules.
-- Pricing or calculation dependencies.
-- The persisted representation of a completed configuration.
-
-### Configuration lifecycle
-
-A configuration can be studied as a sequence of operations:
-
-1. Select a product.
-2. Retrieve its available configurable properties.
-3. Present the available options.
-4. Collect user selections.
-5. Validate selections against business rules.
-6. Calculate or retrieve dependent values where applicable.
-7. Produce a structured configuration.
-8. Persist the configuration when required.
-9. Retrieve it for subsequent business operations.
-
-### Configuration consistency
-
-A crucial design decision is determining where configuration rules are evaluated.
-
-Interface-level validation improves usability, but business-critical constraints should be enforced by the backend.
-
-This prevents invalid configurations from being persisted simply because a request bypassed the frontend.
-
-### Configuration persistence
-
-The data model must preserve enough information to reconstruct the configured product.
-
-The study should determine whether configurations are stored as relational records, structured data, or a combination of approaches.
-
-It should also explain how historical configurations behave when the underlying product definition changes.
-
----
-
-## 10. Customer and business management
-
-### Customer management
-
-The customer module should be documented as a complete business capability.
-
-Its responsibilities may include creating, retrieving, updating, and managing customer information, but the technical study should go further by identifying its relationships with products, configurations, and other business operations.
-
-Important questions include how customer identity is maintained, how duplicate records are prevented, and how updates propagate through the application.
-
-### Business management
-
-Business management should be studied independently from customer management, even when both domains share information.
-
-The analysis must establish what constitutes a business entity in the application's domain, which attributes it owns, how it relates to customers, and which operations can be performed on it.
-
-### Cross-domain relationships
-
-The most important part is understanding how these modules interact.
-
-For example, an operation involving a customer and a configured product must preserve references to both entities without introducing duplicated or inconsistent data.
-
-The application should maintain explicit relationships between domains and ensure that changes respect the lifecycle of associated records.
-
----
-
-## 11. Application workflows and data flows
-
-### End-to-end operation analysis
-
-Individual modules do not explain the complete behavior of the platform.
-
-A more useful engineering study follows information across the application, from the initial user interaction to the final persisted result.
-
-For each major workflow, document the participating modules, requests, validations, business operations, and database interactions.
-
-### Data flow documentation
-
-Each flow should identify:
-
-- The initiating user action.
-- The frontend component responsible.
-- The API interface used.
-- The backend operation executed.
-- The entities involved.
-- The database reads and writes.
-- The response returned.
-- The resulting application state.
-
-### Cross-module dependencies
-
-When multiple modules depend on the same business entity, the architecture must define how they share information.
-
-This analysis helps identify unnecessary dependencies, duplicated requests, repeated business logic, and potential consistency problems.
-
----
-
-## 12. Validation, error handling, and reliability
-
-### Input validation
-
-Validation should be considered at multiple levels.
-
-The frontend provides immediate feedback and prevents avoidable invalid submissions. The backend independently validates incoming data before executing business operations.
-
-Database constraints provide another layer of protection for persistent information.
-
-The technical study should identify which rules are enforced at each level and why.
-
-### Error handling
-
-Errors should be predictable and meaningful.
-
-The application should distinguish between invalid input, missing resources, authorization failures, conflicts, unexpected server errors, and failures involving external dependencies.
-
-GraphQL and REST may represent errors differently, but the underlying business meaning should remain consistent.
-
-### Reliability
-
-The study should identify how the application behaves when operations fail partially.
-
-For example, when a business operation involves multiple database modifications, the implementation must consider whether those changes should succeed or fail together.
-
-Transactional behavior, retry strategies, idempotency, and recovery procedures should be documented where relevant.
-
----
-
-## 13. Authentication, authorization, and security
-
-Security must be considered across the entire application rather than as an isolated backend feature.
-
-The study should document how users are authenticated, how their identity is maintained, and how permissions are evaluated when accessing business information.
-
-Authentication establishes who is making a request. Authorization determines which resources and operations that user is allowed to access.
-
-The analysis should examine access restrictions at both GraphQL and REST entry points, ensuring that sensitive operations cannot be accessed simply by bypassing the frontend.
-
-Additional considerations include:
-
-- Secure session or token management.
-- Password and credential handling.
-- Input sanitization.
-- Protection against unauthorized data access.
-- Sensitive information exposure.
-- Environment variable management.
-- API abuse and request restrictions.
-- Secure communication between application layers.
-
-Only controls actually implemented should be described as existing security capabilities.
-
----
-
-## 14. Testing strategy and quality assurance
-
-Testing should verify both individual application responsibilities and the behavior of the complete system.
-
-### Unit testing
-
-Unit tests should focus on isolated business rules and functions.
-
-For example, configuration validation, data transformation, and business calculations should be testable independently of the interface.
-
-### Integration testing
-
-Integration tests should verify communication between components such as API resolvers, REST controllers, business services, and the persistence layer.
-
-These tests are particularly important when multiple API interfaces share the same business operations.
-
-### End-to-end testing
-
-End-to-end tests should reproduce important business workflows from the user's perspective.
-
-A test might begin with creating a customer, continue through configuring a product, and verify that the resulting information is correctly persisted and retrieved.
-
-### Quality criteria
-
-The testing strategy should also define acceptance criteria, expected results, regression coverage, and the process used to verify fixes.
-
-The objective is not simply to confirm that individual features work, but to establish confidence that the application behaves consistently as an integrated system.
-
----
-
-## 15. Performance and optimization
-
-Performance should be evaluated at the level of the complete request lifecycle.
-
-The frontend, API interfaces, backend operations, and database can all contribute to perceived application latency.
-
-The technical analysis should identify expensive queries, unnecessary data retrieval, repeated API requests, large payloads, and inefficient rendering behavior.
-
-For GraphQL in particular, the study should consider how nested queries affect database access and whether resolver execution can introduce excessive query counts.
-
-For REST, attention should be given to response sizes, pagination, caching opportunities, and unnecessary repeated requests.
-
-Performance improvements should be justified through measurements or reproducible observations rather than assumptions.
-
----
-
-## 16. Deployment and environment management
-
-### Environment architecture
-
-The deployment study should identify the environments used during development, testing, and production.
-
-It should explain how application configuration changes between environments and how secrets and external service credentials are managed.
-
-### Build and deployment process
-
-Document the complete process used to prepare and deploy the application.
-
-This includes dependency installation, compilation, environment configuration, database migrations, application startup, and post-deployment verification.
-
-### Operational considerations
-
-A production-ready application also requires an understanding of:
-
-- Logging and error reporting.
-- Application health.
-- Database availability.
-- Backup and recovery.
-- Dependency updates.
-- Configuration management.
-- Rollback procedures.
-- Operational troubleshooting.
-
-The final document should distinguish between implemented infrastructure and recommended operational practices.
-
----
-
-## 17. Engineering challenges and technical decisions
-
-This section should explain the difficult engineering problems encountered during development and, more importantly, how they were approached.
-
-For each challenge, document the original problem, the available alternatives, the selected implementation, and the consequences of that decision.
-
-Examples of areas worth investigating include:
-
-**Domain complexity:** Translating business-specific operations into clear technical entities and relationships.
-
-**Configuration flexibility:** Supporting different product options without introducing an excessively rigid data structure.
-
-**API coexistence:** Maintaining consistent business behavior across GraphQL and REST interfaces.
-
-**Data consistency:** Preserving reliable relationships between customers, products, configurations, and business operations.
-
-**Frontend/backend responsibilities:** Avoiding duplicated business logic and ensuring that important rules are enforced by the backend.
-
-**Maintainability:** Keeping the system understandable as additional features and business requirements are introduced.
-
-### Technical decision record
-
-For significant architectural decisions, use the following format:
-
-| Field | Description |
+| Entity | Role in the domain |
 |---|---|
-| Problem | What needed to be solved? |
-| Context | What technical or business constraints existed? |
-| Alternatives | Which approaches were considered? |
-| Decision | What was selected? |
-| Reasoning | Why was it selected? |
-| Consequences | What trade-offs did it introduce? |
+| `Customer` | The commercial identity: name, email, phone numbers, economic activity, Quebec enterprise number, address fields, source, and customer type (`INDIVIDUAL` or `LEGAL_ENTITY`). |
+| `CustomerContact` | Additional people attached to a customer, with a main-contact flag used for communication. |
+| `CustomerNote` | Internal notes with visibility and colour metadata. |
+| `Product` | A configurable product definition with categories, flags for roof type and slope, and price-per-square-foot behaviour. |
+| `ProductComponent` | The components a product offers, ordered and grouped by component category. |
+| `Component` | A reusable component definition referenced by product and order records. |
+| `Order` | The quotation and, later, the commercial record. Carries customer, products, dimensions, pricing, status, version pointers, and the manufacturing payload. |
+| `OrdersComponent` | A snapshot of the component selection and pricing for one order version. |
+| `User`, `UsersRole`, `ScopeGroup`, `Scope`, `UsersRoleScope` | The scope-group RBAC model used for authorization. |
 
-This makes the documentation useful beyond the immediate project because future developers can understand not only what was built, but why.
+### The decisions that define the model
 
----
+**An order is the quotation.** Status distinguishes `DRAFT`, `SUBMISSION`, and `ORDER`. There is no separate quotation entity. A quotation that becomes an order changes status and gains a manufacturing payload; the version history remains attached to the same `orderNumber`.
 
-## 18. Results and final system evaluation
+**Order components are snapshots, not references.** `OrdersComponent` rows record the component selection and pricing for a specific order version. This is what makes historical quotations reproducible after the catalogue changes.
 
-The final evaluation should compare the delivered application against the original business requirements.
+**A version chain uses `previousOrderId` plus `isLatest`.** The chain is explicit and queryable, and normally only one row per chain is flagged latest.
 
-The assessment should cover functional completeness, architectural consistency, reliability, usability, and maintainability.
+**Manufacturing data is a JSON column** named `manufacturing_order` on the order row. That is flexible for a form whose shape evolved, but it is not relational, not indexable by production date, and not a scheduling model.
 
-### Business evaluation
+**Customer uniqueness is enforced in application code**, not by a database constraint. Concurrent creates can therefore pass the same pre-check.
 
-Evaluate whether the platform successfully supports the intended business capabilities:
+One inconsistency is worth recording: `orderNumber` is declared `unique: true` in the Sequelize model, but the migration that adds the column does not create a unique index. Since every version copies the same `orderNumber`, a database-level unique constraint would in fact conflict with the versioning model. The model declaration and the migration disagree, and the discrepancy is a design signal rather than a trivia item.
 
-- Centralized customer management.
-- Business information management.
-- Custom product configuration.
-- Connected application workflows.
-- Consistent access to business information.
+## 05. Quotation versioning
 
-### Engineering evaluation
+### Copy-on-write
 
-Evaluate the quality of the technical implementation:
+Customers negotiate. A quotation may be revised several times before acceptance, and the business needs to know what changed, when, and whether the price moved. The mechanism I built is copy-on-write at the aggregate level, inside `updateOrder`:
 
-- Separation of application responsibilities.
-- API consistency.
-- Domain model quality.
-- Data integrity.
-- Error handling.
-- Maintainability.
-- Performance.
-- Test coverage.
-- Deployment readiness.
+<CodeExcerpt
+  title="updateOrder — creating a new version"
+  language="Sequence · summarized from the implementation"
+  code={`1. Load the current order row.
+2. In a transaction, set the current row's isLatest to false.
+3. Insert a new Order row containing a full copy of the current values,
+   with previousOrderId = currentOrder.id and isLatest = true.
+4. Copy the component selection into new OrdersComponent rows.
+5. Reset manufacturingOrder to null, because a configuration change
+   invalidates the production payload.
+6. Commit the transaction.`}
+/>
 
-### Limitations and remaining work
+The chain is a linked list of full snapshots:
 
-A complete engineering document should also acknowledge limitations.
+<ProcessFlow
+  label="Quotation version chain"
+  steps={[
+    {
+      title: "Version 1",
+      description: "The original quotation. isLatest is set to false when version 2 is created.",
+    },
+    {
+      title: "Version 2",
+      description: "A full copy with previousOrderId pointing to version 1. It becomes isLatest while current.",
+    },
+    {
+      title: "Version 3",
+      description: "The current accepted revision. Only this row carries isLatest = true; the earlier rows remain available.",
+    },
+  ]}
+/>
 
-Features that were outside the original scope, unfinished integrations, technical debt, or areas requiring additional validation should be documented explicitly.
+### Reading history
 
-A project evaluation should reflect what was actually delivered rather than presenting the intended architecture as though every aspect was implemented.
+Three behaviours make the model usable:
 
----
+- `getOrders` filters on `isLatest: true`, so lists show one row per quotation.
+- `getSubmissionHistory(submissionNumber)` returns every order row sharing the same `orderNumber`, newest first, including the product associations and pricing fields needed to compare versions.
+- `orderBisNumber(orderNumber)` counts the rows in the chain, which supports the interface's ability to distinguish successive submissions of the same quotation.
 
-## 19. Future improvements and evolution
+The history drawer presents the versions and their differences. The API returns the version rows; the comparison is a presentation concern rather than a stored diff.
 
-The final section should identify opportunities for evolving the platform.
+### Why full snapshots
 
-Potential areas for further investigation include:
+Full snapshots are simple to reason about, robust to catalogue changes, and easy to render in a history view. The business requirement is negotiation traceability — "what did we quote, what changed, did the price go up or down" — not event sourcing or per-field audit. A copy-on-write snapshot satisfies that requirement with far less machinery than an event store.
 
-- Additional business automation.
-- Expanded product configuration capabilities.
-- More advanced pricing and calculation rules.
-- Improved reporting and business analytics.
-- Additional integrations.
-- Enhanced access control.
-- More comprehensive automated testing.
-- Performance optimization.
-- Improved operational monitoring.
+Calling this "event sourcing" would be incorrect. There is no event log, no replay, and no aggregate reconstruction. It is versioned rows with a linked-list chain.
 
-These improvements should be prioritized according to business value, technical dependencies, and implementation complexity.
+### Where the model is exposed
 
----
+The mechanism is transactionally sound for a single update, but it has boundary weaknesses:
 
-## Conclusion
+- **No database uniqueness on `orderNumber`.** A unique constraint would be incompatible with multiple versions sharing the number; the correct constraint would be on `(orderNumber, isLatest)` with a partial uniqueness strategy, or a separate quotation identity.
+- **Concurrent updates can fork the chain.** Two simultaneous updates can both read the same `isLatest` row, both set it to false, and both insert a new latest row. The result is two latest versions and a branching history.
+- **Order-number generation is max-plus-one without locking.** Concurrent creates can compute the same next number. The versioning model tolerates duplicate numbers by design, but collisions between different quotations would merge unrelated histories.
+- **Deletion removes the entire chain.** `deleteOrder` walks `previousOrderId` backwards and destroys every version. That is a deliberate delete-with-history semantic, but it means the audit trail is not immutable.
+- **Component cleanup on delete is not explicit.** `deleteOrder` destroys order rows but does not explicitly destroy `OrdersComponent` rows; whether they are removed depends on foreign-key behaviour that the repository does not make explicit.
 
-KABRI represents a full-stack application project in which business requirements, interconnected operational workflows, and custom product configuration had to be translated into a coherent software solution.
+## 06. Product configuration and pricing
 
-The engineering process extends beyond implementing frontend components and backend endpoints. It requires understanding the business domain, structuring its information, defining application responsibilities, establishing communication contracts, and ensuring that individual features operate as part of a unified system.
+### The catalogue
 
-<CaseStudySection title="Engineering objective">
-  <PullStatement attribution="Central engineering objective">
-    The central engineering objective is to build an application whose architecture reflects the business it supports, while remaining sufficiently maintainable and flexible to accommodate future requirements.
+Products are configurable structures, not simple SKUs. The model supports product categories and sub-categories, a set of components attached through `ProductComponent`, component categories such as structure, roofing, and openings, flags for whether a product exposes roof type and roof slope, price-per-square-foot pricing for some products and components, and secondary-product support for configurations that combine two structures — for example a garage with an attached shelter.
+
+### The configuration form
+
+The frontend product form is the most complex interface in the application. It combines dimensions, roof type and slope, concrete, assembly method, crane fees, city, options, discounts, and component selection, with drag-and-drop ordering and dynamic visibility.
+
+Assembly method is a good example of the domain leaking into the interface: `IN_FACTORY`, `CLIENT_ASSEMBLY_KIT`, `ON_SITE_CONCRETE_BLOCK`, and `ON_SITE_CONCRETE_SLAB` are not cosmetic choices. They change what the customer receives and what the factory or the customer must do.
+
+### Creating an order
+
+<ProcessFlow
+  label="createOrder transaction"
+  steps={[
+    {
+      title: "Open a transaction",
+      description: "The customer, order, and component records must succeed or fail together.",
+    },
+    {
+      title: "Validate references",
+      description: "Referenced products and the city are checked inside the transaction.",
+    },
+    {
+      title: "Create the customer inline",
+      description: "When the input contains a new customer rather than a customerId, the customer is created in the same transaction.",
+    },
+    {
+      title: "Generate the order number",
+      description: "The number identifies the quotation chain across all of its versions.",
+    },
+    {
+      title: "Create the order and components",
+      description: "The Order row is written, then processOrderComponents persists the component selections.",
+    },
+    {
+      title: "Commit or roll back",
+      description: "A failure at any step rolls the whole operation back.",
+    },
+  ]}
+/>
+
+The inline-customer path is important operationally: a salesperson can create a quotation for a new prospect without a separate customer-creation step. It is also why the transaction boundary has to span customer and order creation.
+
+### Pricing is client-authoritative
+
+Pricing is computed in `ProductFormContext.tsx` on the client. The form derives base price, component price, options price, shipping, discounts (fixed or percentage), secondary-product pricing, and totals, then sends those values with the mutation. The backend persists the supplied values through the order model's scaled getters and setters; it does not recompute them.
+
+The form also contains a hard-coded date boundary, `2025-10-15`, that changes pricing behaviour for dates on either side. That is a business-rule switch embedded in client code, with no server-side counterpart. It is the clearest example of why financial rules belong on the server: a client change, a stale bundle, or a direct API call can bypass it.
+
+Storing monetary fields as scaled integers mitigates floating-point drift at the persistence boundary. It does not mitigate the larger issue: the authoritative calculation is client-side. A server-side recalculation, even as a validation cross-check, would be the single highest-value financial control to add.
+
+## 07. From quotation to production
+
+### Manufacturing orders
+
+In the delivered application, manufacturing orders begin from a customer-validated quotation:
+
+<ProcessFlow
+  label="Manufacturing order workflow — delivered business behaviour"
+  steps={[
+    {
+      title: "Find the validated quotation",
+      description: "An employee opens the quotation list and locates the quotation the customer accepted.",
+    },
+    {
+      title: "Start the manufacturing order",
+      description: "The creation action is attached to that quotation; the order is not an independent product-creation workflow.",
+    },
+    {
+      title: "Review the technical plan",
+      description: "The form displays the technical plan of the physical product — dimensions and production information, not a software schema.",
+    },
+    {
+      title: "Review components and characteristics",
+      description: "Component colours, specifications, and the rest of the configuration carry over from the validated quotation.",
+    },
+    {
+      title: "Set production dates",
+      description: "The employee selects start and end dates for the planned production period.",
+    },
+    {
+      title: "Validate",
+      description: "Validation notifies factory management, creates the calendar entry, and makes production details available to authorized staff.",
+    },
+  ]}
+/>
+
+Team assignment was explicitly deferred from the first deliverable. Factory management determines which team works on the product.
+
+The repository contains a partial version of this capability: the `manufacturing_order` JSON column, a `manufacturing-order` scope group with `view` and `create` scopes, a `getManufactoringOrder(orderId)` query guarded by `manufacturing-order:view`, a REST endpoint that accepts a manufacturing-order payload and returns a generated PDF, and a frontend print modal that loads the saved payload, lets the user adjust component and feature flags, and posts it back for PDF generation.
+
+What it does not contain is production start and end dates, team assignment, factory email notification, calendar entry creation, manufacturing-order statuses, or a scheduling model. The JSON payload is a form snapshot, not a production plan. The documents and scopes are confirmed implementation; the scheduling and notification are confirmed business behaviour whose production implementation is not in the snapshot.
+
+### Calendar
+
+Calendar entries are projections of manufacturing orders, not independent records. In the delivered application, validating a manufacturing order automatically adds it to the factory planning calendar, so the employee does not recreate the event separately. Factory management and authorized staff can open an entry and inspect the production information attached to it, while financial fields such as the total amount due remain restricted by role and scope.
+
+The snapshot contains only the locale files for a calendar screen. Later commits in the local history introduce a calendar interface and an `OrderSchedule` model on development branches, which corroborates that calendar work existed, but those commits are outside the case-study snapshot and their merge or deployment status is unknown. They are not presented as the production design.
+
+Even without the implementation, the integration contract is clear:
+
+- a calendar entry derives from a manufacturing order and must never become a second source of truth for dates;
+- validating the same manufacturing order twice must not create duplicate entries;
+- rescheduling or cancelling must update or remove the entry;
+- opening an entry must expose production data while withholding financial data from unauthorized roles;
+- start and end dates need an explicit timezone policy and validation that the end is not before the start.
+
+### Invoices and installments
+
+In the delivered application, invoice work begins automatically when a quotation is validated:
+
+<ProcessFlow
+  label="Invoice and payment workflow — delivered business behaviour"
+  steps={[
+    {
+      title: "Quotation validated",
+      description: "Customer acceptance is the trigger for the billing workflow.",
+    },
+    {
+      title: "Invoice entry created",
+      description: "An entry is added to the invoice list automatically, without a separate creation step.",
+    },
+    {
+      title: "Employee configures the entry",
+      description: "Payment-related settings are configured against the sale.",
+    },
+    {
+      title: "Payment schedule defined",
+      description: "Due dates and installment percentages are configured; 30, 40, and 20 percent are illustrative examples, not fixed rules.",
+    },
+    {
+      title: "Due date reached",
+      description: "The system automatically emails the customer about the relevant payment.",
+    },
+    {
+      title: "Reminder recorded",
+      description: "The invoice entry shows that the payment-related email was sent.",
+    },
+    {
+      title: "Payment marked paid",
+      description: "The installment status changes to Paid. Paid and Pending are the confirmed statuses.",
+    },
+    {
+      title: "Workflow advances",
+      description: "The next scheduled payment becomes the active one, with its own due date.",
+    },
+  ]}
+/>
+
+Invoice management is absent from the repository snapshot. Searches across the working tree and all local refs return no invoice or billing module, model, route, or schema. That makes it a genuinely missing module here, not an unexamined one. The business workflow is documented; the technical implementation is not available, and I will not invent it.
+
+What any correct implementation must solve is nonetheless clear:
+
+| Responsibility | Why it matters |
+|---|---|
+| Invoice creation from a validated quotation | Every accepted sale enters the billing pipeline exactly once. |
+| Payment schedule representation | Installments, percentages, amounts, due dates, and status have to survive editing and reporting. |
+| Due-date processing | The system must determine which installments are due and eligible for a reminder. |
+| Email triggering | Reminders must reach the right customer contact, once per due cycle. |
+| Delivery tracking | The application must record that a reminder was sent and avoid sending it again. |
+| Status transitions | Pending must become Paid, and the workflow must advance to the next installment. |
+| Access control | Financial data must stay restricted to authorized roles. |
+| Consistency | Schedule percentages and amounts must reconcile with the invoice total. |
+
+No online payment gateway has been confirmed. Payment confirmation is treated as a staff action, not as an integrated card or bank transaction.
+
+## 08. Foundation, build and migrations
+
+### The foundation I reused
+
+The backend is built on an internal framework referred to in the code as Exiry. It is not a third-party dependency: the source lives under `apps/backend/src/core` and is imported through path aliases such as `@exiry/core`, `@exiry/utils`, and `@exiry/scripts`.
+
+The framework provides the server bootstrap — Express, Apollo, i18n, static files, and REST mounting — the GraphQL directive system and custom scalars, Sequelize connection and migration plumbing, JWT helpers, error helpers, SQL and pagination utilities, the email service, Sentry integration, and build-time code generation.
+
+Reusing it was a pragmatic decision. It gave the project a working authentication model, a schema-composition pattern, a migration runner, and document and email infrastructure from the first sprint. The cost was inheriting conventions that are not publicly documented and are tightly coupled to the application's directory structure.
+
+### Modernization
+
+The existing foundation was modernized rather than rebuilt: Next.js 13 to Next.js 15, Node.js roughly 20 to 23, updated packages and dependencies, an updated component library, and refactoring where framework or dependency changes required it. The new business platform was therefore built around an existing, updated foundation rather than being entirely greenfield.
+
+The exact Node.js versions are less certain than the Next.js change, and security and testing capabilities in the old foundation needed review. Those are stated as open points rather than as completed improvements.
+
+### Monorepo
+
+The starting architecture had separate frontend and backend applications and repositories. I consolidated them into a Yarn 1 workspace monorepo with Turborepo as the task runner. The root scripts — `build`, `dev`, `lint`, `format`, `start` — all delegate to Turbo.
+
+The two deployables are `apps/backend` and `apps/staff-app`. The shared packages, `packages/eslint-config-tekru` and `packages/tsconfig`, contain configuration only; there is no shared runtime domain library. API types live in per-module type files, and the GraphQL schema is the contract. For a two-application monorepo this is acceptable, though a generated shared contract package would reduce drift between schema and UI.
+
+### Code generation
+
+The backend build has a generation step that is central to how the application is assembled.
+
+`pre-build.mjs` scans `src/main/app` and `src/main/plugins`, renames each `index.ts` to `index_tmp.ts`, reads each module's default export keys, and writes a generated index that aggregates schemas, resolvers, REST controllers, and crons. `post-build.mjs` restores the original `index.ts` files. The committed `main/app/index.ts` also contains a runtime directory scanner, so the application can discover modules in development; the generated index is what the bundler consumes.
+
+The migration generator, `db-migration.mjs`, reads `src/main/migrations`, parses filenames of the form `YYYYMMDDHHmm-label.ts`, sorts them, and writes `migrations/index.ts` with imports and a version-labelled array.
+
+### The migration system
+
+The schema was being redesigned and migrated by a second engineer while the application was in active development. Deployments needed a repeatable, ordered way to bring any environment up to date, so I built the mechanism that runs migrations:
+
+1. Ensure the `db_version` table exists.
+2. Read the highest recorded version.
+3. Select migrations whose version string is greater than the recorded version.
+4. For each migration, open a transaction, execute its `up` function or SQL, insert a `db_version` row in the same transaction, and commit.
+5. On error, roll back that migration and abort with a non-zero exit.
+
+The version table, the runner semantics, the per-migration transaction boundary, the filename-based ordering, the code generator, and the bundled migration entry point are mine. The schema design and the contents of the individual migration files belong to the second engineer. The distinction matters and is preserved throughout this case study.
+
+The container start sequence runs migrations before the server:
+
+<CodeExcerpt
+  title="start.sh"
+  language="Shell"
+  code={`node ./dist/migrations.cjs
+exec node ./dist/index.cjs`}
+/>
+
+The core semantics are sound: each migration and its version record commit atomically, a failure rolls back that migration, and execution is ordered by a sortable version string. The weaknesses are operational rather than conceptual:
+
+- the generated index is a build artifact committed to the repository and can drift; in the snapshot it imports 24 of 53 migration files, leaving 29 unwired, including 14 at or below the highest wired version and 15 after it;
+- the runner compares version strings and does not detect gaps or out-of-order additions;
+- there is no checksum, no down migration, and no advisory lock;
+- the generator is not part of the `prebuild` script, which is the most likely explanation for the drift;
+- `start.sh` runs the migration process but does not stop the server if it fails.
+
+Those are exactly the kinds of issues a senior engineer should be able to discuss: the mechanism is sound, but its release discipline is incomplete.
+
+### Bundling and containers
+
+The backend is bundled with esbuild into two CommonJS artifacts: `dist/index.cjs` from `src/index.ts`, and `dist/migrations.cjs` from the migration entry point. The configuration bundles dependencies, externalizes a small set of native or problematic packages, enables source maps, disables minification, and rewrites `__dirname` so runtime asset paths remain valid inside the bundle.
+
+The motivation is deployment ergonomics: ship a small, self-contained runtime instead of a full `node_modules` tree, and give migrations their own entry point that can run before the server. The repository contains no measurement of package size or startup improvement, so no percentage is claimed. The trade-off is debuggability, which source maps and explicit externals are meant to mitigate.
+
+The backend image is a Node 22 Debian-slim image that installs Google Chrome for Puppeteer, runs as the non-root `node` user, exposes port 8880, and starts through `start.sh`. The frontend image builds on Node 23 and runs the Next.js standalone server on port 3000. Using different Node majors and different runtime distributions is a maintainability inconsistency, not a functional defect, but it complicates a shared base-image policy.
+
+## 09. Authentication and authorization
+
+### Login and token lifecycle
+
+Passwords are hashed with bcrypt at cost 10. `login` validates credentials, checks the account, and signs a JWT with `expiresIn: sessionLifeSpan || "1w"`. Protected GraphQL fields verify the token and then reload the user from the database, rejecting missing or inactive accounts.
+
+The frontend stores the token in the `tkr_auth_token` cookie with `path: "/"` and no `httpOnly`, `secure`, or `sameSite` attributes, and Apollo sends it as a bearer token. Logout clears the cookie client-side. There is no server-side revocation list, no refresh token, and no token rotation.
+
+The absence of `httpOnly` is the most consequential cookie issue: any XSS can read the token. The absence of revocation means a stolen token remains valid for up to a week, even after logout or password change, unless the user is deactivated — which is checked on every request.
+
+### Scope-group RBAC
+
+Authorization is scope-group role-based access control:
+
+- `User` has a `roleId` and an `isAdmin` flag.
+- `UsersRole` represents a role.
+- `ScopeGroup` groups capabilities by domain, such as `submission`, `manufacturing-order`, `users`, and `permissions`.
+- `Scope` is a capability: `view`, `create`, `edit`, `delete`.
+- `UsersRoleScope` grants a scope to a role.
+- `@hasAccess(slug, scopes, all)` resolves the role's grants for the group.
+
+Administrators bypass scope checks. The order module uses the full set of submission scopes, and manufacturing-order reads use the manufacturing scope. This is a credible permission design: a factory role can receive manufacturing access without financial submission access, which matches the business requirement that production staff see what they need and not what they do not.
+
+### Gaps
+
+| Finding | Evidence | Consequence |
+|---|---|---|
+| Customer-contact login gate is a no-op | `isCCLoginCheck` returns true unconditionally; role and contact checks are commented out | Any account with valid credentials can use the customer-contact path and receive a staff JWT |
+| Customers use only `@isAuthenticated` | Customer schema and resolvers | Any active staff account can read and modify customer data regardless of role |
+| REST authorization is uneven | Quotation export and Excel require only a token; manufacturing export checks a scope; email preview has `auth` commented out | Authenticated users can export financial quotations without a submission scope, and template preview is public |
+| No rate limiting | No middleware in the bootstrap | Online password guessing is unthrottled |
+| Activation keys use MD5 | User helpers | Weak token generation for a security-sensitive link, while password reset tokens use `crypto.randomBytes(64)` |
+| JWT cookie is script-readable and long-lived | Auth context and Apollo link | Token theft via XSS; no way to invalidate a session |
+| CORS is fully open | `cors: true` on Apollo and a wildcard header | Any origin can call the API; impact is bounded by bearer-token theft but broadens exposure |
+
+The customer-login gate and the customer module's missing scopes are the two findings I would fix first. They are not subtle: the permission model exists and is correctly applied to orders, but it was not applied consistently to everything that touches customer or financial data.
+
+### What middleware does and does not do
+
+`middleware.ts` runs on non-asset routes, calls `MeQuery` with the token, redirects unauthenticated users to login, and aligns the locale with the user profile. That is good UX and prevents accidental access to pages. It is not the authorization boundary. A caller can bypass the Next.js middleware entirely and call the API directly; the GraphQL directives are what protect the data.
+
+## 10. Reliability and failure analysis
+
+### Where transactions protect the data
+
+| Workflow | Transaction boundary |
+|---|---|
+| Create order, including an inline customer and components | Customer, order, and component writes in one transaction |
+| Update order | Old `isLatest` update, new order row, and component copies in one transaction |
+| Delete order | Chain lookup and multi-row destroy in one transaction |
+| Create or update customer and contacts | Resolver-level transaction around helper writes |
+| Grant all privileges to a role | Delete and bulk insert in one transaction |
+| Migration execution | One transaction per migration, including its version row |
+
+These are meaningful protections. The order versioning and customer-with-contact paths in particular would be difficult to keep consistent without them.
+
+### Where consistency is weaker
+
+- Contact updates are not consistently inside the same transaction as their parent operation, so a failure after the contact write can leave a partial update.
+- Order deletion does not explicitly delete `OrdersComponent` rows; referential behaviour depends on foreign keys that the migrations do not make explicit.
+- Order-number generation is a read-max-then-increment with no row lock or sequence, so concurrent creates can collide.
+- Concurrent updates can fork the version chain because the read of the current latest row and the insertion of the new version are not protected by a row lock or an optimistic concurrency check.
+- The PDF export route opens a transaction and has early-return branches that send an HTTP response without committing or rolling back.
+- Email and activity logging are fire-and-forget, so a successful HTTP response does not imply the email was delivered or the activity was recorded.
+- There are no idempotency keys on create, update, or send operations, so a client retry after a timeout can create a duplicate order version or send a duplicate email.
+
+### Four levels of success
+
+A useful way to explain the design is to separate what "success" means at each layer:
+
+<ImpactLedger
+  items={[
+    {
+      area: "Level 1 · Request accepted",
+      description: "Express and Apollo returned a successful HTTP response. This proves the request was well formed, not that the business operation happened.",
+    },
+    {
+      area: "Level 2 · Database committed",
+      description: "The transaction committed. For core order and customer writes, the application is strong at this level.",
+    },
+    {
+      area: "Level 3 · Side effect completed",
+      description: "The PDF was generated, the email was delivered, the file was stored. The application is weak here because side effects are not durable, retried, or audited.",
+    },
+    {
+      area: "Level 4 · Business workflow completed",
+      description: "The quotation reached the customer, the manufacturing order reached the factory, the reminder reached the payer. This is the level the business actually cares about.",
+    },
+  ]}
+/>
+
+The gap between level 2 and levels 3 and 4 is the single most important reliability theme in the codebase. It becomes more consequential for the invoice-reminder workflow, where a silent email failure means a customer never receives a payment reminder and no one knows.
+
+### What a stronger design adds
+
+- A database-level quotation identity, or a partial unique index on `(orderNumber, isLatest)`, plus a locked sequence or atomic counter for order numbers.
+- Optimistic concurrency on order updates, using a version column or an `updatedAt` check.
+- An outbox table for emails and calendar events, written in the same transaction as the business change, with a worker that retries and records delivery.
+- Explicit component deletion, or `ON DELETE CASCADE`, for order deletion.
+- Commit and rollback on every branch of the PDF route, and no raw error text in responses.
+- Idempotency keys for create and send operations exposed to the interface.
+
+## 11. Testing and security
+
+### What the repository contains
+
+The snapshot contains no automated test suite. There are no `*.test.*` or `*.spec.*` files, no Jest, Vitest, Cypress, or Playwright configuration, and no test runner in either application's dependencies. The backend `test` script is literally `echo "No tests yet" && exit 0`, and the GitLab pipeline has a single deploy stage with no test stage.
+
+What does exist is static quality tooling: ESLint, Prettier, TypeScript, and a backend `typecheck` script that runs `tsc --noEmit`. Those catch type and lint errors, not business-workflow regressions.
+
+### What can and cannot be claimed
+
+What is confirmed is that there are no automated tests in the repository. What is not claimed is that no testing occurred during the project. Manual validation by me, the team, or business users may well have happened; the repository can neither prove nor disprove it. That is an explicit open question.
+
+### The highest-risk untested behaviour
+
+Given the architecture, the behaviours that most needed coverage were:
+
+1. **Order version integrity** — concurrent updates, partial failures, and history correctness.
+2. **Financial authority** — a tampered or stale client submitting incorrect totals.
+3. **Authorization coverage** — customer data access, REST endpoints, and the customer-login path.
+4. **Migration execution** — stale index, destructive migration, and startup gating.
+5. **Side-effect reliability** — email, PDF, and calendar success versus database success.
+6. **Duplicate prevention** — double submits creating duplicate versions, emails, or payment reminders.
+
+A senior reviewer would expect these to be tested before trusting the system with quotations and payments. The absence of tests is therefore not a cosmetic gap; it is the main reason QA discipline is a clear next investment.
+
+### A proportionate strategy
+
+For a system of this size, the right strategy is not exhaustive unit coverage. It is:
+
+- integration tests at the transaction boundary for order and customer create, update, and delete flows, against a real database;
+- authorization tests that call the GraphQL API with different roles and assert field-level access;
+- contract tests for the document and export endpoints — status code, content type, and a non-empty binary;
+- migration tests that apply the full migration set to an empty database and to a production-like snapshot;
+- a small number of end-to-end paths for the quotation-to-manufacturing workflow;
+- failure-injection tests for SMTP and storage, asserting that the interface does not report success when the side effect failed.
+
+### Security assessment
+
+| Finding | Evidence | Consequence | Improvement |
+|---|---|---|---|
+| JWT in a script-readable cookie | `tkr_auth_token` written without `httpOnly`, `secure`, or `sameSite` | XSS can exfiltrate a week-long staff token; the cookie can travel over HTTP if TLS is misconfigured | Set `httpOnly`, `secure`, and `sameSite`; prefer a same-site session or a token exchange |
+| Customer login gate is a no-op | `isCCLoginCheck` returns true; checks commented out | Any valid account can obtain a staff JWT through the customer-contact path | Reinstate the check or remove the mutation |
+| Customer module has no scopes | `@isAuthenticated` only | Any active staff account can read and modify all customer data | Apply `@hasAccess` with a customers scope group |
+| REST authorization is inconsistent | Quotation and Excel exports require only a token; preview has auth commented out | Authenticated users can export financial quotations without a submission scope | Apply consistent scope checks and require auth on preview |
+| No rate limiting | No middleware | Online password guessing is unthrottled | Add per-IP and per-account login throttling, plus a general API limiter |
+| Open CORS | `cors: true` and a wildcard header | Any origin can call the API | Restrict to the staff application origin |
+| Raw error text in REST responses | Export and preview error bodies | Leaks internal paths, library messages, and implementation details | Return a generic message and a correlation ID; log details server-side |
+| MD5 activation keys | User helpers | Weak token generation | Use a cryptographic random source and store a hash |
+| Secret-bearing environment files exist in the working tree | `apps/backend/.env`, `apps/staff-app/.env`, `dist/.env`, `exiry.config.json` | If committed or shared, credentials are exposed; values are not reproduced here | Audit Git history, rotate exposed credentials, use a secret manager |
+
+The application also does several things correctly, and a credible assessment has to say so: bcrypt password hashing, active-account checks on every authenticated request, declarative authorization on the order module, CSRF prevention on Apollo, a disabled landing page, a non-root container user, a configurable upload policy for file type and size, and parameterized database access through Sequelize.
+
+The priority order is the authorization and token findings first, then rate limiting and secret handling, then the hardening items such as security headers, GraphQL query-cost limits, and dependency upgrades.
+
+## 12. Deployment and operations
+
+### Docker
+
+Docker provides a reproducible runtime for two very different workloads. The backend needs a Node 22 Debian-slim image with Google Chrome installed because PDF generation requires a real browser; it runs as the non-root `node` user, exposes port 8880, and starts through `start.sh`. The frontend is a Node 23 Alpine image running the Next.js standalone server on port 3000.
+
+Both images build from the monorepo context, install with a frozen lockfile, and build only the relevant workspace through Turbo filters. The `.dockerignore` excludes `node_modules`, build output, environment files, IDE files, and coverage. There is no Compose file in the snapshot, so any orchestration lived outside the repository.
+
+### Cloud: confirmed versus unknown
+
+Three sources describe the infrastructure, and they do not fully agree.
+
+| Element | Status | Source |
+|---|---|---|
+| AWS as the shipped cloud | Confirmed by me | Project record |
+| Amazon Linux application host | Confirmed by me | Project record |
+| Dockerized application | Confirmed by me; Dockerfiles present | Project record and repository |
+| Azure Blob as a storage option | Confirmed in code | Repository |
+| Azure Blob used in production | Unknown | — |
+| Plesk deployment | Pipeline present but stale | Repository |
+| Reverse proxy or TLS termination | Unknown | — |
+| MySQL hosting | Unknown | — |
+| Automated database backups | Unknown; not in repository | — |
+| Log aggregation and alerting | Unknown; not in repository | — |
+| Container orchestration | Unknown; no Compose or Kubernetes files | Repository absence |
+
+A defensible reading is that the project passed through stages: an early Plesk/Passenger deployment, later Dockerized AWS and Amazon Linux hosting, with Azure Blob used as an optional object-storage backend rather than as the compute platform. That reading is inference, not confirmed history. What is confirmed is that the application shipped to AWS on Amazon Linux using Docker, that the Dockerfiles are coherent, that Azure Blob code exists, and that the CI file describes a Plesk pipeline that no longer matches the build.
+
+### The pipeline in the repository
+
+`.gitlab-ci.yml` contains a single deploy stage that runs on `main`. It starts an Alpine image with an SSH client, makes the SSH key usable and echoes it to the job log, opens several separate SSH sessions to a Plesk host, attempts to pull and build, then tries to start the backend from `apps/backend/build/index.js` and the frontend from `apps/staff/index.js` using Plesk's Node 20.
+
+Several independent problems make it non-functional as written:
+
+- the private key material is printed to CI logs;
+- `cd httpdocs` runs in one SSH session, while the next command starts in the default home directory;
+- the paths do not match the actual build outputs, which are `dist/index.cjs` and a Next.js standalone server;
+- starting a server over SSH without a process manager would block or die when the session closes;
+- there is no migration step, no test stage, and the runtime is Node 20 while the images use Node 22 and 23.
+
+The defensible conclusion is that this file describes an earlier deployment stage and was not updated when the application moved to Docker and AWS. It should not be presented as the release mechanism for the shipped system.
+
+The minimum plausible release workflow, given the Docker assets and the confirmed hosting, is: build the images, push them to a registry, pull and restart the containers on the host, run migrations as part of container start, and verify the application and logs. That is a reconstruction; the repository does not contain the actual production pipeline.
+
+The release risks follow directly: a failed migration does not block startup, a stale migration index can silently skip schema changes, there is no automated rollback, no smoke test after deploy, and no documented backup step before migration. For a system that owns quotations and invoices, those are material gaps.
+
+### Monitoring and recovery
+
+Console logging runs throughout the backend: startup, database connection, email sending, migration progress, and errors. Sentry is integrated on both the backend and the frontend and activates when a DSN is configured. Activity logs are persisted for user actions, written asynchronously. Apollo and Express error paths log and report exceptions in production.
+
+What is missing is operational context: structured logs with request or correlation IDs, request latency logging, metrics and dashboards, alerting rules, a health or readiness endpoint, log aggregation, an incident runbook, and a backup and restore procedure.
+
+The practical consequences are concrete. Without request correlation, diagnosing a failed quotation export means matching container logs by timestamp against a user report. Without a health endpoint, an orchestrator cannot distinguish "process up" from "database reachable and schema current." Without migration gating, the most dangerous failure mode — application code newer than the schema — produces runtime errors instead of a failed deploy.
+
+Sentry is a genuine strength: unhandled exceptions are captured with stack traces. The gap is operational context, not error visibility. The recovery story in the repository is essentially "restart the container; migrations re-run; the version table prevents re-applying completed migrations." That covers the happy path. It does not cover a partially applied multi-migration release, a destructive migration, database corruption, restoring uploads, or rolling back an application release.
+
+## 13. Engineering decisions
+
+The table below records the decisions that shaped the system. Only the decision itself is asserted as history; the alternatives are engineering analysis.
+
+| Decision | Choice | Main trade-off |
+|---|---|---|
+| Foundation | Reuse and modernize the existing Exiry foundation rather than rewrite it | Delivery speed and working auth, migrations, email, and documents; in exchange, undocumented conventions and tight coupling to the framework |
+| Repository | Consolidate frontend and backend into a Yarn 1 monorepo with Turborepo | Atomic cross-cutting changes and one lockfile; a larger repository and no shared runtime domain package |
+| API shape | GraphQL for business operations, REST for binary and multipart work | Flexible nested reads and schema-as-contract; harder query bounding, easy N+1 patterns, and an inconsistent REST authorization surface |
+| Quotation model | One versioned order entity carrying status, pricing, and the manufacturing payload | Simple traceability and no cross-model synchronization; a JSON manufacturing payload and a mutable version flag |
+| Versioning | Copy-on-write full snapshots with `previousOrderId` and `isLatest` | Robust to catalogue changes and easy to render; data duplication, possible chain forks, and no database-level one-latest guarantee |
+| Pricing | Calculate on the client, persist on the server | Excellent interactivity and simple server code; client-authoritative financial totals |
+| Migrations | A custom runner with filename ordering, one transaction per migration, and a bundled entry point | Full control and a clean operational model; missing checksums, down migrations, locking, and release gating |
+| Backend packaging | Bundle server and migrations into two CommonJS artifacts with esbuild | A small self-contained runtime and a clean migration entry point; bundler-specific debugging and no measured benefit |
+| Hosting | Docker on Amazon Linux, with Chrome in the backend image | Reproducible runtime and simple operations; a heavy security-sensitive dependency and a single point of failure |
+
+### The central tension
+
+<DecisionNote
+  question="A three-month seasonal deadline against a business-critical platform, with a three-person team and no dedicated test environment."
+  direction="Optimize for delivery speed and operational simplicity: reuse the foundation, keep one deployable backend, deliver feature by feature, and protect the core order and customer writes with transactions."
+  tradeoff="Client-authoritative pricing, no automated test suite, uneven authorization coverage, and release tooling that lagged behind the deployment model. Each was a deliberate or accepted cost, and each is a clear next improvement rather than a hidden success."
+/>
+
+The decisions make more sense when the constraints are explicit. Every choice favoured delivery speed over long-term extensibility because the alternative was missing the season. That does not make the compromises disappear; it explains why they were reasonable at the time and why they now have a known order of priority.
+
+## 14. Delivery, evidence and limits
+
+### What was delivered
+
+The delivered scope was a centralized platform covering customer and contact management, a configurable product catalogue, quotation creation with version history and PDF output, conversion of accepted quotations into manufacturing orders, factory planning through a production calendar, and invoice and installment tracking with automated reminders.
+
+The repository confirms the customer, product, quotation, versioning, document, scope, and migration mechanisms in part. The manufacturing, calendar, and invoice modules are documented as delivered business capability from the project record, not asserted from unavailable code.
+
+### What the evidence supports
+
+| Potential outcome | Status |
+|---|---|
+| Business problem and legacy footprint of roughly eight applications | Confirmed by the project record |
+| Shipped to AWS on Amazon Linux with Docker | Confirmed by me |
+| Launch approximately two weeks before the May season | Target; the exact launch date relative to it is not established in the available sources |
+| Number of legacy applications decommissioned | Not established |
+| Reduction in manual data entry | Not measured |
+| Quotation processing time improvement | Not measured |
+| Administrative time saved | Not measured |
+| Number of employees using the system | Not established |
+| Production reliability or uptime | Not measured |
+| Deployment package size reduction from esbuild | Not measured |
+
+I would rather leave those rows empty than fill them with numbers that cannot be defended. The qualitative outcome is still substantial: the business moved from eight disconnected tools to one platform in which a sale, its configuration, its negotiated versions, its production work, and its billing are tied to the same record.
+
+### What I contributed
+
+- Global application architecture and the decision to build a centralized modular monolith.
+- Integration and extension of the Exiry foundation, including the Next.js 15 and React 18 modernization.
+- Backend domain implementation for orders and quotations, customers, and products: versioning, pricing persistence, document generation, email, and scopes.
+- GraphQL schema design, resolvers, directive usage, and REST controllers.
+- Frontend implementation: the product configuration form, order and version interface, customer management, and administration screens.
+- Authentication and authorization integration: JWT, scope checks, admin bypass, and frontend middleware.
+- Build and packaging: module code generation, esbuild bundling, Dockerfiles, and migration bundling.
+- The migration mechanism: runner, version table, ordering, transactions, generator, entry point, and startup sequence.
+- Application-side integration with the migrated data model.
+
+A second engineer owned legacy database analysis, the new schema design, data cleaning and normalization, ETL, migration content, and the individual migration SQL. A designer owned wireframes and the UX/UI design, which I implemented. I also did not invent the company's pricing, tax, discount, or payment rules; those were business inputs implemented in software.
+
+### What I would do next
+
+The priorities are not ambiguous:
+
+1. Move pricing authority to the server, with a validation cross-check against the client total, and move the date-based pricing boundary into configuration.
+2. Apply scopes consistently: customer data, the customer-contact login path, REST exports, and template preview.
+3. Make side effects durable: an outbox for email and calendar events, retries with backoff, and visible delivery status.
+4. Gate releases: run the migration generator in CI, fail on drift, make `start.sh` stop on migration failure, and add a readiness check.
+5. Add integration and authorization tests at the transaction and permission boundaries.
+6. Harden sessions and operations: `httpOnly` cookies, short-lived access tokens with refresh and revocation, rate limiting, a health endpoint, structured logs, and automated backups.
+
+<CaseStudySection title="Engineering assessment">
+  <PullStatement attribution="What this project was">
+    The work was not a frontend exercise around an existing database. It was the reconstruction of a business operating system: the domain model, the migration mechanism, the API, the configuration and pricing experience, and the workflows that carry a sale from a customer request to production and payment.
   </PullStatement>
 </CaseStudySection>
 
-**Project period:** February 2025 – May 2025  
-**Primary technologies:** Next.js, Node.js, GraphQL, REST
+**Project period:** February 2025 – May 2025
+**Primary technologies:** Next.js, React, Node.js, Express, GraphQL, Apollo, MySQL, Sequelize, Docker

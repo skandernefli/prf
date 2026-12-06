@@ -31,7 +31,7 @@ export function KabriPage() {
       <CaseStudyHeader
         title="Kabri"
         category="Business process automation"
-        description="Automated product configuration, quotation generation, and order management for a manufacturing business."
+        description="A centralized platform connecting customers, configurable products, quotations, manufacturing orders, and billing for a manufacturer of custom outdoor structures."
         svg={{
           src: "/shed.svg",
           alt: "Architectural section drawing of a modern shed with construction dimensions.",
@@ -39,8 +39,16 @@ export function KabriPage() {
           height: 600,
         }}
         role="Full-stack engineer"
-        scope="Product configuration, quotations, and order management"
-        techStack={["Stack to be confirmed"]}
+        scope="Architecture, application engineering, and delivery"
+        techStack={[
+          "Next.js",
+          "React",
+          "Node.js",
+          "Express",
+          "GraphQL",
+          "MySQL",
+          "Docker",
+        ]}
         responsibilities={[
           "Product architecture",
           "API and data integrations",
