@@ -1,0 +1,319 @@
+import {
+  ImpactLedger,
+  ProcessFlow,
+  ProjectTimeline,
+  PullStatement,
+  TechnologyStack,
+} from "../../components/case-studies/shared/case-study-content";
+
+*Norma is the portfolio name for Nominis, a Quebec real estate data company. This chapter covers the business, the product suite, the inherited platform, the recovery that preceded my work, and the features I owned during the next phase of the product.*
+
+## 01. Overview
+
+### The company
+
+Norma is the portfolio name for Nominis, a Quebec company that centralizes real estate information and sells access to it. The business began with a real estate agent who spent decades accumulating property transactions, ownership records, municipal assessments, and other public information. Around 2017 and 2018, that private archive became the basis of a commercial platform: a place where real estate professionals and businesses could search public records that were otherwise scattered across registries and documents.
+
+The company's value is not only the data. It is the ability to make that data searchable, connected, and usable in a professional workflow.
+
+### The product suite
+
+The platform grew into four products:
+
+- **VisImm** — a real estate transaction search engine covering more than 15 million transactions across all 73 land registration districts in Quebec, with records going back to 1990. Users can search by individual name, address, company name, or lot number.
+- **TopCrono** — a monitoring and alerting product. Customers save searches and receive daily notifications when new transactions, sale notices, property abandonments, construction legal mortgages, or related records appear.
+- **ProfilGo** — a corporate intelligence product built on more than 1.1 million Quebec business registrations, including company histories, directors and shareholders, real estate holdings, credit-risk indicators, legal actions, and NEQ numbers.
+- **EvalGo** — a municipal property assessment search engine. It lets customers retrieve assessment information for a property and follow how that assessment changed across years.
+
+VisImm and TopCrono were already integrated when I joined. ProfilGo existed but was not yet connected to VisImm. EvalGo had not been built.
+
+### The project I joined
+
+I joined during V4, after the platform had been through a difficult first life and a successful recovery. My work belonged to the next phase: new product features, better business management, and the integration of another public data product into the platform.
+
+The first seven months were focused on three business-management features: Customer Management, Package Management, and the Management Dashboard. EvalGo became the largest technical feature I owned, and it is the part of the project that best shows the full development lifecycle: data ingestion, database design, cross-database integration, backend work, query optimization, credit logic, frontend implementation, and product integration.
+
+## 02. The inherited platform
+
+### Three versions and two agencies
+
+The original platform was built by a Quebec software agency. It consisted of two applications: a customer-facing portal and an internal administration portal. The system ran through three versions, V1 to V3, on a stack that combined Neo4j as a graph database, MariaDB as a relational database, Azure Blob Storage, and Microsoft Azure infrastructure.
+
+A second agency in Madagascar handled part of the manual data-entry operation. Its staff used the administration platform to enter historical information that existed in paper records. The Quebec agency also wrote scripts to insert data programmatically. The data foundation was therefore built through two very different paths: automated imports and manual entry.
+
+That history matters because the platform I inherited was not a clean greenfield system. It was a layered record of decisions, migrations, and workarounds.
+
+### Data ingestion and integrity
+
+The original ingestion scripts did not handle many edge cases correctly. The result was a data foundation with several kinds of damage:
+
+- records not linked to the correct entities;
+- missing relationships between records;
+- duplicate records;
+- inconsistent placement of information across databases;
+- records that existed in the system but could not be retrieved correctly through the application.
+
+Two problems were often confused: some information had never been ingested correctly, while other information was present in the databases but did not appear in customer search results. They required different investigations and different fixes.
+
+The manual data-entry operation had its own problems with incomplete or incorrect inputs and with the placement of new information relative to existing records.
+
+### Architecture and performance
+
+Neo4j was used as the graph database, but the implementation introduced complexity the system did not need. The application had to compensate for missing relationships, linking logic lived in application code, queries became long and complicated, and the system performed excessive processing to retrieve information.
+
+The platform also suffered from slow search queries, frequent downtime, and high Azure infrastructure costs. The system was reported to go down three or four times a day. Poor query performance and unnecessary processing contributed directly to the cloud bill.
+
+### Reliability and security
+
+The inherited platform had reliability and security problems beyond performance. One user's login could cause other users to be logged out. Bugs and duplicated logic made the code difficult to maintain and extend. Security received insufficient attention, and multiple security breaches were reported.
+
+The platform's technical problems had become business problems.
+
+## 03. The cost of the inherited system
+
+The damage was not limited to engineering. Customers lost confidence in the platform, some left, and the credibility of the data was affected. The company faced financial pressure, including legal and commercial problems related to inaccurate credit accounting. Packages could start at approximately CAD 1,000, so an accounting error was not a minor inconvenience.
+
+<ImpactLedger
+  items={[
+    {
+      area: "Customer confidence",
+      description: "Downtime, slow searches, and unreliable data made the platform harder to trust. Some customers left.",
+    },
+    {
+      area: "Data credibility",
+      description: "Ingestion errors, duplicates, missing relationships, and records that could not be retrieved meant that the platform did not always reflect the information it claimed to hold.",
+    },
+    {
+      area: "Financial pressure",
+      description: "High Azure costs and inaccurate credit accounting added commercial and legal risk to the operating model.",
+    },
+    {
+      area: "Product velocity",
+      description: "Customers asked for additional search engines, but the inherited architecture made each new product difficult to add.",
+    },
+    {
+      area: "Operational drag",
+      description: "Manual data entry and application-side linking forced staff to compensate for gaps in the data model.",
+    },
+    {
+      area: "Maintenance risk",
+      description: "Duplicated logic, bugs, poor code quality, and security issues made the platform harder to extend and secure.",
+    },
+  ]}
+/>
+
+The platform's problems also limited the product roadmap. The company needed to stabilize the platform before it could grow it.
+
+## 04. The recovery and my entry point
+
+### What the Tunisian agency stabilized
+
+A Tunisian software agency took over the project and inherited the customer portal, the administration portal, the Neo4j and MariaDB databases, the Azure infrastructure, the historical data, the ingestion scripts, the manual-entry workflows, and the existing architecture.
+
+Its recovery mission focused on five priorities:
+
+1. Fix the downtime and reliability problems.
+2. Improve query performance.
+3. Address the data problems.
+4. Improve the user interface and user experience.
+5. Improve backups and the cloud architecture.
+
+The agency completed the major recovery work successfully. When I joined, the platform was operational, the major downtime problems had been addressed, the critical query-performance problems had been reduced, and the interface had been improved. Some data problems remained.
+
+### Where I joined
+
+I joined after the recovery, during V4. That timing defines the boundary of my contribution. I did not stabilize the original platform, rebuild its cloud architecture, or lead the recovery. My work belongs to the next phase: new features, product integration, monetization, and business visibility.
+
+The platform was still evolving on an imperfect data foundation. A broader database cleanup and migration was planned after V5. I built new features while that modernization was still ahead.
+
+### Scope boundaries
+
+My responsibilities were application-level. I worked on feature conception, architecture, backend and frontend implementation, database integration, and business logic. I did not own CI/CD, cloud architecture, or cloud infrastructure management. I also did not design the entire platform or test it alone; the company had a separate UI/UX department, a testing team, and senior team members involved in validation.
+
+## 05. The work I owned
+
+### Customer management
+
+The original customer model treated accounts as individual customers. It did not properly distinguish individual customers, business customers, business owners or primary accounts, and employees or sub-users belonging to a business account. The business needed company accounts with multiple users.
+
+Customer information was also spread across the system: billing, packages and subscriptions, credit balances and usage, TopCrono alerts, purchased information, documents, and login history. Managers had no centralized interface for all of it. Some information lived in spreadsheets or external documents, and support staff sometimes modified the database directly to resolve customer requests.
+
+I refactored and reimplemented customer management across the database, backend, and frontend. The new model supported individual and business customers, the business-account concept, and the users attached to a business. The management interface exposed customer type, company NEQ, package, documents, internal notes, customer history, credit usage, purchased information, and login history. The goal was a single operational view of a customer and less dependence on spreadsheets or direct database changes.
+
+### Package management
+
+Customers bought credit packages to access information and platform features. At the time, package purchases were handled manually through arrangements with the Norma team; there was no fully automated online purchasing process. The company needed better control over package availability, expiration, and offers.
+
+I implemented package management: viewing package details, managing availability, managing expiration, creating packages, creating seasonal and time-limited offers, and making packages unavailable for new purchases when necessary. Online payment was part of the broader phase.
+
+### Management dashboard
+
+The company lacked a centralized management dashboard. The information existed in the system, but managers could not easily monitor the indicators that mattered: daily credit usage, monthly credit usage, active users, packages approaching expiration, and other operational and business indicators.
+
+I implemented the dashboard by retrieving existing information, processing it, and presenting it in a useful form. The purpose was to give managers a clearer view of platform usage and business activity without requiring them to reconstruct the picture from separate screens or exports.
+
+### EvalGo
+
+EvalGo was the largest feature I handled. Municipalities publish property assessment records, and a central repository compiles roughly three million records per year. The product objective was to bring those records into Norma so customers could search an individual property and retrieve its municipal assessment information, including historical assessments across multiple years.
+
+The source data arrived as files rather than a stable API, and the file formats changed from year to year. Depending on the year, the data could be CSV or XML, and the documentation changed with it. The ingestion process had to account for differences in file format, structure, and representation.
+
+I chose MariaDB for the assessment data because the data was relational and did not need Neo4j's graph capabilities. I also avoided introducing Elasticsearch, largely to keep infrastructure and operational costs proportionate to the feature. The new data therefore lived in MariaDB while the existing property and transaction data remained in Neo4j. Connecting the two systems became one of the central engineering problems of the feature.
+
+## 06. The operating model
+
+Norma's business model is credit-based. Customers buy packages that give them access to information and services. The platform must connect the customer, the package, the credits, the product being searched, the information being purchased, and the accounting record of that purchase.
+
+<ProcessFlow
+  label="The customer and credit model the platform had to support"
+  steps={[
+    {
+      title: "Customer account",
+      description: "An individual or business account, with the users and permissions that belong to it.",
+    },
+    {
+      title: "Package and credits",
+      description: "A purchased package provides a credit balance and access to specific products or services.",
+    },
+    {
+      title: "Search",
+      description: "The customer searches a product such as VisImm, TopCrono, ProfilGo, or EvalGo.",
+    },
+    {
+      title: "Purchase",
+      description: "Access is purchased with credits. In EvalGo, the charge happens when the customer opens information, not on every search.",
+    },
+    {
+      title: "Accounting",
+      description: "The purchase is recorded, duplicate same-day purchases are avoided, and the credit balance is updated.",
+    },
+    {
+      title: "Management",
+      description: "Managers monitor usage, active customers, expiring packages, and business activity.",
+    },
+  ]}
+/>
+
+### The principle behind the credit model
+
+One business rule shaped the product: the company did not want to hide part of a record that a customer had already purchased merely to force the customer to spend more credits. The platform therefore had to know what had already been bought and avoid charging again for the same information on the same day.
+
+That rule sounds simple. In practice, it requires the search product, the purchase record, the credit balance, and the customer account to agree on what "the same information" means.
+
+### Management visibility
+
+The company also needed better control over customers, business accounts, packages, subscriptions, credits, purchased information, product access, customer activity, and administrative reporting. Customer Management, Package Management, and the Management Dashboard were the first layer of that control. EvalGo added a new product to the same commercial model.
+
+## 07. Team and delivery model
+
+### Responsibilities
+
+The implementation team had approximately four to five members. A separate UI/UX department produced designs, a testing team and senior team members handled validation, and I worked across feature conception, architecture, backend, frontend, database integration, and business logic.
+
+Attribution matters. The main EvalGo interface was designed by a designer, and I implemented it using the existing component library. I personally designed and implemented the contextual EvalGo suggestions inside VisImm. Testing and validation involved the testing team and senior team members.
+
+### How the work moved
+
+The work was incremental and feature-led. Each feature moved from business understanding to data understanding, interface coordination, backend implementation, frontend implementation, integration, and validation. The team worked alongside a broader modernization effort: new features were built while the inherited data foundation was still being cleaned up, and a larger migration was planned after V5.
+
+<ProjectTimeline
+  entries={[
+    {
+      timing: "1970s onward",
+      phase: "Data accumulation",
+      description: "The founder builds a private archive of real estate transactions, ownership information, municipal assessments, and public records.",
+    },
+    {
+      timing: "Around 2017–2018",
+      phase: "Commercialization",
+      description: "The decision is made to centralize the information and sell access to it through a software platform.",
+    },
+    {
+      timing: "V1–V3",
+      phase: "Original platform",
+      description: "A Quebec agency builds the customer and administration portals on Neo4j, MariaDB, Azure Blob Storage, and Azure infrastructure.",
+    },
+    {
+      timing: "Recovery phase",
+      phase: "Stabilization",
+      description: "A Tunisian agency addresses downtime, query performance, data problems, UI/UX, backups, and cloud architecture.",
+    },
+    {
+      timing: "V4",
+      phase: "My entry point",
+      description: "I join after the major recovery, during the new product development phase.",
+    },
+    {
+      timing: "First seven months",
+      phase: "Business management",
+      description: "Customer Management, Package Management, and the Management Dashboard.",
+    },
+    {
+      timing: "V4 onward",
+      phase: "EvalGo",
+      description: "Municipal assessment ingestion, MariaDB design, Neo4j integration, backend, performance work, credit logic, and VisImm integration.",
+    },
+    {
+      timing: "After V5",
+      phase: "Planned modernization",
+      description: "A broader database cleanup and migration is scheduled for the next phase of the platform.",
+    },
+  ]}
+/>
+
+### The constraints
+
+The work carried the constraints of an inherited production system:
+
+- an existing customer base and live commercial relationships;
+- two database systems with different responsibilities;
+- historical data that was still being cleaned up;
+- a credit-accounting model with financial and legal consequences;
+- a small implementation team relative to the scope;
+- a broader modernization that was planned but not yet complete.
+
+These constraints explain why the work focused on targeted features and integration rather than a wholesale rewrite.
+
+## 08. Technology and constraints
+
+<TechnologyStack
+  groups={[
+    {
+      category: "Graph database",
+      tools: ["Neo4j"],
+      responsibility: "Existing property, transaction, and relationship data inherited from the original platform.",
+    },
+    {
+      category: "Relational database",
+      tools: ["MariaDB"],
+      responsibility: "EvalGo municipal assessment data and relational workloads.",
+    },
+    {
+      category: "Object storage",
+      tools: ["Azure Blob Storage"],
+      responsibility: "Documents and stored files in the existing platform.",
+    },
+    {
+      category: "Cloud infrastructure",
+      tools: ["Microsoft Azure"],
+      responsibility: "Hosting and infrastructure for the inherited platform.",
+    },
+    {
+      category: "Data integration",
+      tools: ["Custom ingestion and normalization scripts"],
+      responsibility: "Parsing annual municipal assessment files and preparing addresses for cross-database matching.",
+    },
+  ]}
+/>
+
+### Why the data split
+
+The existing Norma data lived in Neo4j. EvalGo's municipal assessment data was relational, so MariaDB was the better fit. The decision avoided adding Elasticsearch and kept the feature inside infrastructure the company already operated. The cost was integration complexity: the two datasets did not share identifiers, so the system had to establish links another way.
+
+### What the context establishes
+
+The context establishes the shape of the problem: a data-rich platform with an inherited architecture, a credit-based commercial model, a customer base that had already lost confidence once, and a product roadmap that depended on adding new search products without repeating the original platform's mistakes.
+
+<PullStatement attribution="The shift">
+  Norma moved from a platform that had to be stabilized to a platform that could add products again. My work belonged to that second phase: customer and package management, business visibility, and EvalGo.
+</PullStatement>

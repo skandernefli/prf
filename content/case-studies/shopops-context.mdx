@@ -1,0 +1,293 @@
+import {
+  ImpactLedger,
+  ProcessFlow,
+  PullStatement,
+  TechnologyStack,
+} from "../../components/case-studies/shared/case-study-content";
+
+*ShopOps is the portfolio name for MealOPS. It is a grouped case study covering three e-commerce projects: MCL, Rent Wheelchair, and Mabrouk. This chapter covers the business context, the original systems, the integration problem, and the responsibilities I held across the group.*
+
+## 01. Overview
+
+### One case study, three projects
+
+ShopOps is not one application. It is a grouped case study made of three smaller projects:
+
+- **MCL** — a medical equipment e-commerce platform with both sales and rentals.
+- **Rent Wheelchair** — a full-stack e-commerce application.
+- **Mabrouk** — an e-commerce and physical retail system integration.
+
+The projects are grouped because they are relatively minor individually—apart from the integration work—and because they share related engineering concepts. Together they tell a more useful story than three separate short entries. The grouping is a portfolio decision; the projects themselves were separate engagements.
+
+### The shared thread
+
+The strongest thread connects MCL and Mabrouk. Both businesses ran a physical retail environment and an e-commerce environment that did not communicate properly. Both needed product, inventory, and commercial data to stay consistent across systems that represented the same product differently. Both required a custom synchronization mechanism because the retail platform was a third-party product that could not simply be modified.
+
+Rent Wheelchair is different. It was a more contained full-stack build, without the same system-integration problem. It belongs in the group because it was part of the same body of e-commerce work, but it should not be described as if it had the same architecture as the other two.
+
+### Why the projects are grouped
+
+The grouping is useful because it shows a recurring engineering problem across different businesses: the same product has to exist in more than one system, and neither system owns the whole truth. The projects also show a range of work, from customer-facing e-commerce implementation to background synchronization and third-party integration.
+
+## 02. MCL: the business and the inherited store
+
+### Assistive equipment retail
+
+MCL is an e-commerce platform for selling and renting medical care equipment intended for senior citizens, people with disabilities, and people who require medical assistance equipment. The catalogue includes products such as wheelchairs, medical beds, walking canes, and other assistance equipment.
+
+The business operates as a chain of physical stores. Each store maintains its own inventory. The company also uses a third-party retail management system, referred to here as **Service Center**, which handles purchasing, orders, invoices, bills, and inventory management.
+
+The company also operates an e-commerce website where customers can browse and purchase products. The important characteristic of the original environment is that Service Center and the e-commerce platform were disconnected. Information had to be maintained manually across both systems.
+
+### The original e-commerce platform
+
+The original website had been developed and deployed long before the modernization project. By the time of the work, it was outdated in technology, e-commerce functionality, performance, user experience, and product management capability.
+
+The site contained approximately 7,000 products. Despite the size of the catalogue, it lacked capabilities that a modern e-commerce platform is expected to provide:
+
+- **Product attributes and variations** — changing an attribute such as colour did not update the displayed product image.
+- **Product attachments** — there was no proper way to attach supporting documents to individual products.
+- **Product descriptions** — the description functionality was too restrictive for detailed product information.
+- **Translations** — product names and descriptions could not be translated.
+- **Filtering and search** — customers could not properly filter the catalogue by features, models, prices, or other characteristics.
+
+The checkout process was difficult to use, and customers, particularly the senior population the business served, had problems logging in. The interface and the overall experience were outdated. Modernization therefore required more than a technology upgrade; product discovery, product presentation, authentication, and purchasing all needed substantial improvement.
+
+### The retail system the website could not see
+
+The most important problem was the absence of communication between the website and Service Center. Service Center managed the physical retail operation, including store inventory and transactions. The e-commerce platform maintained its own product and commercial information. Neither system automatically reflected changes made in the other.
+
+A simple example shows the operating model:
+
+<ProcessFlow
+  label="The manual loop between the physical store and the website"
+  steps={[
+    {
+      title: "In-store sale",
+      description: "A customer visits a physical store and purchases a product.",
+    },
+    {
+      title: "Retail record",
+      description: "The transaction is recorded in Service Center.",
+    },
+    {
+      title: "No automatic update",
+      description: "The resulting inventory or product change is not reflected on the e-commerce platform.",
+    },
+    {
+      title: "Manual reproduction",
+      description: "Someone has to reproduce the necessary change on the website by hand.",
+    },
+    {
+      title: "Divergence",
+      description: "The two systems drift apart, and staff have to reconcile them repeatedly.",
+    },
+  ]}
+/>
+
+That loop is the core of the MCL problem. The website was not simply old; it was operationally separate from the business that fed it.
+
+## 03. The cost of a disconnected catalogue
+
+The disconnection created a predictable set of risks. Not every risk was necessarily a confirmed incident, but each follows directly from the operating model.
+
+<ImpactLedger
+  items={[
+    {
+      area: "Inventory",
+      description: "Products sold in physical stores could remain incorrectly available online, and stock quantities could diverge between systems.",
+    },
+    {
+      area: "Orders",
+      description: "Orders recorded in one system might not appear in the other, leaving staff without a unified view of order status and history.",
+    },
+    {
+      area: "Product information",
+      description: "Prices, availability, and product updates could differ between the stores and the website, and the same product record had to be maintained twice.",
+    },
+    {
+      area: "Finance and administration",
+      description: "Invoices and transaction records could require manual reconciliation, adding work for administrative staff and complicating reporting.",
+    },
+    {
+      area: "Operational workload",
+      description: "Employees had to repeat data entry, routine operations took longer, and manual updates increased the risk of human error.",
+    },
+    {
+      area: "Customer experience",
+      description: "Customers could encounter incorrect stock information or online details that did not match what employees saw in the stores.",
+    },
+    {
+      area: "Data integrity",
+      description: "There was no automatic mechanism for consistency. Repeated manual updates could create conflicting records and make the authoritative version hard to identify.",
+    },
+  ]}
+/>
+
+### What the business needed
+
+The business needed a customer-facing e-commerce experience that could handle a large catalogue, product variations, translations, attachments, filtering, authentication, checkout, and rentals. It also needed the website to stay aligned with the retail system that remained the operational source of truth.
+
+Those are two different problems. The first is e-commerce application development. The second is system integration. MCL required both.
+
+## 04. Rent Wheelchair: a focused full-stack build
+
+### Scope
+
+Rent Wheelchair is the second project in the group. It was a full-stack e-commerce application built with Next.js and a WordPress-related backend and plugin environment. Existing WordPress plugins were customized with PHP.
+
+Unlike MCL and Mabrouk, there was no identified major system-integration challenge in this project. The work was a more contained full-stack build.
+
+### Contribution
+
+My contribution was full-stack development: building the e-commerce application with Next.js and customizing existing WordPress plugins with PHP. The project's distinctive technical aspect was the plugin customization; the rest was straightforward e-commerce delivery.
+
+Rent Wheelchair is included as part of the ShopOps body of work, not as an integration story.
+
+## 05. Mabrouk: integration under constraint
+
+### Two environments
+
+Mabrouk is the third project and the second significant integration engagement. The underlying business problem resembles MCL: the company had a retail management system used by local physical stores and an e-commerce platform, and the two systems were not properly connected. Product information, inventory, and related data needed to be synchronized.
+
+The difference is the constraint environment. Mabrouk made the integration harder in ways that were not primarily about code.
+
+### Documentation, support, and access
+
+Both Service Center and the system used by Mabrouk lacked sufficient support and documentation. Understanding the existing systems and determining how to connect them was therefore part of the work.
+
+Access to the underlying platform was also restricted. The platform holders did not want to provide access because the product was private. I could not directly modify or control the retail platform. An external synchronization mechanism was not an architectural preference; it was a necessity.
+
+### The synchronization problem
+
+The daemon had to synchronize product catalogues, inventory, product updates, attribute changes, deleted information, missing records, and existing records that required updates. The objective was to keep information credible, correct, and consistent between the two systems.
+
+That meant the daemon could not simply copy records. It had to understand what had changed, what was missing, what had been deleted, and what already existed in a different form.
+
+## 06. The integration model
+
+### Service Center as the source of truth
+
+Service Center had to remain the authoritative source of truth. The e-commerce platform therefore had to receive and synchronize information from the retail system rather than becoming an independent authority over the underlying retail data.
+
+That is a central architectural constraint. It determines the direction of the data flow and the role of the synchronization layer.
+
+### Different representations of the same product
+
+Service Center and WordPress did not represent product information in the same way. The same business product could have different representations in the two systems. The daemon needed to understand which product in Service Center corresponded to which WordPress product, how product variations were represented, and which variations belonged to the same variable product.
+
+Parent products and individual variations had to be distinguished and associated correctly. That required a synchronization mechanism capable of understanding relationships between different data representations, not just field-level copying.
+
+### An ETL-like synchronization loop
+
+The synchronization workflow followed the shape of an ETL process:
+
+<ProcessFlow
+  label="The synchronization loop"
+  steps={[
+    {
+      title: "Extract",
+      description: "Retrieve information from the source retail system.",
+    },
+    {
+      title: "Transform",
+      description: "Reconcile the extracted information with the destination system's data representation.",
+    },
+    {
+      title: "Compare",
+      description: "Identify missing data, existing data, records that need updates, changed attributes, and deletions.",
+    },
+    {
+      title: "Load",
+      description: "Apply the necessary changes to the destination system.",
+    },
+  ]}
+/>
+
+The loop had to do more than copy product records. It had to identify differences and decide which operations were necessary to maintain consistency.
+
+### Events and scheduled execution
+
+Mabrouk used multiple execution mechanisms, including events and cron jobs, with the intention of making synchronization responsive while keeping the data reliable and correct. The integration was ultimately successful.
+
+## 07. Team, responsibilities, and constraints
+
+### Team
+
+The projects were collaborative. I worked on full-stack development and system integration. On MCL, another developer brought e-commerce platform experience, and the UI/UX department worked with us. My responsibilities included the integration infrastructure and significant parts of the new e-commerce application.
+
+### My scope
+
+Across the group, my responsibilities included:
+
+- product catalogue and product discovery;
+- product filtering;
+- the product display page, including attribute selection, dynamic images, translations, descriptions, and attachments;
+- authentication and login;
+- checkout and Stripe payment integration;
+- the rental mechanism in MCL;
+- the synchronization daemon between the retail system and the e-commerce environment;
+- WordPress plugin modifications in PHP, including order and transaction handling.
+
+### Constraints
+
+The work carried several constraints:
+
+- third-party retail systems that could not be modified directly;
+- limited documentation and support;
+- restricted access to the underlying platform;
+- different data representations for the same products;
+- a large catalogue of approximately 7,000 products;
+- an older customer population with usability needs around authentication and checkout;
+- a synchronization requirement that had to keep the retail system authoritative.
+
+These constraints explain why the integration work was as important as the storefront work.
+
+## 08. Technology
+
+<TechnologyStack
+  groups={[
+    {
+      category: "Customer-facing application",
+      tools: ["Next.js"],
+      responsibility: "The modern e-commerce storefront and product experience.",
+    },
+    {
+      category: "Backend and administration",
+      tools: ["WordPress"],
+      responsibility: "E-commerce backend and administrative environment.",
+    },
+    {
+      category: "Plugin customization",
+      tools: ["PHP"],
+      responsibility: "Modification of existing WordPress plugins for synchronization and order handling.",
+    },
+    {
+      category: "Payments",
+      tools: ["Stripe"],
+      responsibility: "Online payment provider for the MCL checkout.",
+    },
+    {
+      category: "Retail system",
+      tools: ["Service Center"],
+      responsibility: "Third-party retail management system and authoritative source for physical-store operations.",
+    },
+    {
+      category: "Synchronization",
+      tools: ["Custom daemon"],
+      responsibility: "Data synchronization between the retail system and the e-commerce environment.",
+    },
+  ]}
+/>
+
+### What the stack had to do
+
+The stack had to serve three different jobs at once: present a large catalogue to customers, give the business an administrative environment, and keep the e-commerce data aligned with a retail system that could not be changed. Next.js handled the customer-facing experience, WordPress handled the backend and administration, PHP extended the existing WordPress plugins, Stripe handled payment, and the custom daemon handled synchronization.
+
+### What the context establishes
+
+The context establishes the common problem: retail and e-commerce systems that both hold product truth, but do not share it. MCL needed a modern storefront and a bridge to Service Center. Mabrouk needed a bridge under tighter access constraints. Rent Wheelchair needed a focused full-stack build. Together they show e-commerce delivery and system integration as two sides of the same operational problem.
+
+<PullStatement attribution="The thread">
+  The same product had to exist in two systems, and neither system owned the whole truth. ShopOps is the story of making that duplication behave.
+</PullStatement>

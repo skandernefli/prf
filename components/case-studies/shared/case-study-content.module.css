@@ -360,7 +360,7 @@
 }
 
 .navItem[data-active="true"] {
-  background: color-mix(in srgb, var(--pane-fg) 3%, transparent);
+  background: transparent;
 }
 
 .navButton {

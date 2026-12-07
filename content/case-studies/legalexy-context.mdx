@@ -1,0 +1,243 @@
+import {
+  ProcessFlow,
+  PullStatement,
+  TechnologyStack,
+} from "../../components/case-studies/shared/case-study-content";
+
+*Legalexy is the portfolio name for CreditFlow, a Quebec legal startup. This chapter covers the business problem, the original lead-generation model, the application concept, and the responsibilities I held in the first phase of the build.*
+
+## 01. Overview
+
+### The company and the service
+
+Legalexy is the portfolio name for CreditFlow, a legal startup operating in Quebec, Canada. The company provides multiple legal services. One of its most important services is business registration.
+
+Business registration in Quebec involves a considerable amount of administrative and legal work. The startup originally handled the process through a relatively traditional service model, with lawyers collecting information and documentation from customers and then completing the registration work.
+
+### The original model
+
+The startup already had a public-facing website. The landing page presented the legal services, the available packages and offers, a blog, and a contact form for generating leads. It served as the initial customer acquisition channel.
+
+The original customer journey was straightforward:
+
+1. A potential customer visited the landing page.
+2. The customer explored the services and packages.
+3. The customer submitted the contact form.
+4. The lawyers received the lead.
+5. The lawyers handled the legal registration process.
+
+The website generated interest. The work behind it remained manual.
+
+### The digital objective
+
+The startup wanted to progressively digitalize and automate the workflow. Rather than having lawyers collect all the required information and documentation, customers would provide their information through a dedicated digital application.
+
+The broader objective was to automate business registration progressively. The initial development phase concentrated on information and document collection. The application was intended to become the first digital step in the registration workflow.
+
+## 02. The original customer journey
+
+### The public website
+
+The existing landing page was built with Next.js. It contained the presentation of the legal services, the available service packages and offers, a blog section, a contact form for generating leads, and general information about the startup.
+
+The website was the beginning of the funnel, but it was not the workflow. It could describe the service and capture interest; it could not collect the structured information and documents that registration requires.
+
+### The lawyer-led process
+
+Once a lead reached the lawyers, the legal work began. The lawyers collected the information they needed, requested documents, and handled the registration process. The customer experience depended on the lawyers' availability and on manual coordination.
+
+The model depended on manual coordination. The legal team carried administrative collection work that did not require legal judgment, and the customer had no guided digital process for providing the required information.
+
+### What the business wanted to change
+
+The business wanted a dedicated application that could collect the information and documents required for registration before the legal work began. The application would not replace the lawyers. It would give them a structured, complete record instead of a lead and a manual follow-up.
+
+## 03. The new application
+
+### A guided registration workflow
+
+The application was designed as a multi-step form. A stepper contains multiple forms, and each step gathers a particular category of information. The customer creates an account or logs in, begins the workflow, and moves through the required steps.
+
+The intended journey was:
+
+<ProcessFlow
+  label="The intended customer journey"
+  steps={[
+    {
+      title: "Discover",
+      description: "The customer lands on the public Next.js website and explores the legal services and packages.",
+    },
+    {
+      title: "Enter the application",
+      description: "The customer navigates to the dedicated registration application.",
+    },
+    {
+      title: "Authenticate",
+      description: "The customer creates an account or logs in using a simple authentication mechanism.",
+    },
+    {
+      title: "Complete the forms",
+      description: "The application presents a sequence of forms for the customer and business information.",
+    },
+    {
+      title: "Upload documents",
+      description: "The customer uploads identification documents and other required paperwork.",
+    },
+    {
+      title: "Extract information",
+      description: "OCR processes the uploaded documents and extracts relevant information.",
+    },
+    {
+      title: "Adapt the forms",
+      description: "Dynamic forms appear according to the customer's business information and business type.",
+    },
+    {
+      title: "Verify",
+      description: "External APIs connected to public data repositories verify the customer's information.",
+    },
+    {
+      title: "Select services",
+      description: "The customer selects the services they want to purchase at the relevant steps.",
+    },
+    {
+      title: "Checkout",
+      description: "The selected services are compiled into a consolidated checkout and paid through Stripe.",
+    },
+  ]}
+/>
+
+The workflow followed a clear pattern: collect, extract, verify, select, and pay.
+
+### Information and document collection
+
+The application needed to collect customer information, business information, identification documents, and other required paperwork. It also needed to manage the collected information as the customer moved through the workflow.
+
+That made the multi-step form the centre of the product. The form was not a single contact form with more fields; it was a structured process with dependencies, document uploads, and state that had to survive from one step to the next.
+
+### Dynamic forms
+
+The application was not intended to display exactly the same forms to every customer. Forms needed to appear dynamically according to the business type and the information already provided.
+
+This is a different kind of form problem. Conditional fields, form dependencies, previously entered information, and validation rules all have to remain coherent as the customer's answers change the path through the workflow.
+
+### OCR and public-record verification
+
+The application needed to extract information from uploaded documents. The intended process was:
+
+1. The customer uploads an identification document or another required document.
+2. The application processes the uploaded document.
+3. OCR extracts relevant information.
+4. The extracted information can populate or support the registration forms.
+
+The application also needed to integrate APIs connected to public repositories to verify customer information.
+
+### Service selection and checkout
+
+At each step of the stepper, customers can select the services they want to purchase. Service selection is integrated directly into the registration process rather than being handled exclusively through a separate purchasing page. The application progressively gathers the selections throughout the workflow.
+
+At the end of the multi-step workflow, the application compiles the selected services into a consolidated checkout. The customer then pays through Stripe.
+
+The established business flow is therefore:
+
+1. Customer authenticates.
+2. Customer progresses through the registration steps.
+3. Customer provides the required information.
+4. Customer uploads the necessary documents.
+5. Customer selects services offered at the relevant steps.
+6. The application retains the selected services throughout the workflow.
+7. At the end, the application compiles the selected services into a checkout.
+8. The customer completes payment through Stripe.
+
+## 04. The operating model
+
+### Authentication and continuity
+
+The application needed a simple authentication mechanism so customers could create an account or log in and return to their registration work. Authentication was not a peripheral feature; it was the condition that made a multi-step, document-based workflow possible.
+
+The application also had to preserve the customer's progress across steps. A registration process that loses information between forms is not a digital workflow; it is a longer form.
+
+### Service selection
+
+The service selection model is unusual because it is distributed across the workflow. The customer does not choose everything at the end from a catalogue. The application presents relevant services at the steps where they make sense, retains the selections, and compiles them later.
+
+That means the form state and the commercial state are connected. The application has to know what the customer selected, what each selection costs, and how the selections combine into a checkout.
+
+### Consolidated checkout
+
+The checkout is the point where the legal workflow and the commercial workflow meet. The customer has provided information, uploaded documents, selected services, and now pays for the selected services in one place.
+
+Stripe is the payment provider for the consolidated checkout.
+
+### HubSpot visibility
+
+The startup also wanted to integrate HubSpot to obtain better visibility into leads and their interactions with the company's website. The integration was intended to support lead visibility, access to lead information, tracking where leads reached the contact form, and marketing and sales analytics.
+
+The business requirement was to connect the lead and interaction data to a system the company could use for visibility and analysis.
+
+## 05. Constraints and responsibilities
+
+### Client-provided design
+
+An important distinction about this project is that the customer provided the application design. Unlike projects where the development team relied on an internal UX/UI department, the customer already had a specific vision for how the application should look and operate.
+
+The team did not originate the UX/UI concept. The team's responsibility was to translate the provided design into a working software application and to handle the technical and architectural implementation. The original interface design and UX decisions should not be attributed to the developer.
+
+### My responsibilities
+
+My responsibilities were:
+
+- **Database conception** — designing the data model behind the application.
+- **Authentication** — implementing the authentication mechanism.
+- **Form CRUDs** — implementing the create, read, update, and delete behaviour behind the forms.
+- **HubSpot integration** — implementing the HubSpot integration.
+- **OCR implementation** — implementing document processing and information extraction.
+
+### Scope boundaries
+
+The application was a team effort. The customer supplied the design, the team translated it into software, and my work covered the database, authentication, form behaviour, HubSpot integration, and OCR.
+
+## 06. Technology and the migration requirement
+
+<TechnologyStack
+  groups={[
+    {
+      category: "Public website",
+      tools: ["Next.js"],
+      responsibility: "The existing landing page, service presentation, blog, and lead-generation form.",
+    },
+    {
+      category: "Payments",
+      tools: ["Stripe"],
+      responsibility: "Consolidated checkout for the services selected during registration.",
+    },
+    {
+      category: "CRM and lead visibility",
+      tools: ["HubSpot"],
+      responsibility: "Lead visibility, interaction tracking, and marketing and sales analytics.",
+    },
+    {
+      category: "Document processing",
+      tools: ["OCR"],
+      responsibility: "Extraction of information from uploaded identification and registration documents.",
+    },
+    {
+      category: "Public data verification",
+      tools: ["Public data APIs"],
+      responsibility: "Verification of customer information against public repositories.",
+    },
+  ]}
+/>
+
+### The previous tool and the ETL requirement
+
+The startup had previously attempted to use another tool for its business registration workflow. A relatively simple ETL workflow was required in connection with that previous solution.
+
+The new application was not only a form layer. It had to fit into an existing business operation that already held registration data in another system.
+
+### What the context establishes
+
+The context establishes a workflow problem rather than a storefront problem. The application had to guide a customer through a legal process, collect structured information and documents, adapt to the customer's business type, verify public data, let the customer select services, and take payment in one consolidated checkout. It also had to fit an existing lead-generation website, a HubSpot visibility requirement, and a previous tool that held data the new application needed to account for.
+
+<PullStatement attribution="The shift">
+  Legalexy moved business registration from a lawyer-led intake process toward a guided digital workflow: collect the information, verify what can be verified, let the customer choose the services, and hand the legal team a complete record.
+</PullStatement>
