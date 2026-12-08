@@ -24,9 +24,10 @@ export function NormaPage() {
         svg={{
           src: "/assets/norma.svg",
           alt: "Map of Quebec with fleur-de-lis symbols.",
-          width: 900,
-          height: 600,
+          width: 391.5629,
+          height: 503,
         }}
+        illustrationVariant="portrait"
         role="Full-stack engineer"
         scope="Feature architecture, application engineering, data integration, and delivery"
         techStack={[

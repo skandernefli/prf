@@ -14,6 +14,7 @@ type CaseStudyHeaderProps = {
   category: string;
   description: string;
   svg: CaseStudyImage;
+  illustrationVariant?: "default" | "portrait";
   role: string;
   scope: string;
   techStack: string[];
@@ -25,6 +26,7 @@ export function CaseStudyHeader({
   category,
   description,
   svg,
+  illustrationVariant = "default",
   role,
   scope,
   techStack,
@@ -46,14 +48,20 @@ export function CaseStudyHeader({
         </div>
       </div>
 
-      <figure className={styles.illustration}>
+      <figure
+        className={
+          illustrationVariant === "portrait"
+            ? `${styles.illustration} ${styles.illustrationPortrait}`
+            : styles.illustration
+        }
+      >
         <Image
           className={styles.svg}
           src={svg.src}
           alt={svg.alt}
           width={svg.width}
           height={svg.height}
-          sizes="(max-width: 700px) 100vw, 90vw"
+          sizes="(max-width: 820px) 92vw, 90vw"
         />
       </figure>
 

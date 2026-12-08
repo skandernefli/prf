@@ -1,54 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Link } from "next-view-transitions";
+import { useCallback, useEffect, useState } from "react";
+
+import { SiteMenu } from "@/components/site-menu";
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+
   useEffect(() => {
-    if (!menuOpen) return;
-
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [menuOpen]);
+    window.addEventListener("popstate", closeMenu);
+    return () => window.removeEventListener("popstate", closeMenu);
+  }, [closeMenu]);
 
   return (
-    <header className="site-header">
-      <a className="wordmark" href="#top" aria-label="SN home">
-        SN
-      </a>
-      <button
-        className="menu-button"
-        type="button"
-        aria-expanded={menuOpen}
-        aria-controls="primary-navigation"
-        onClick={() => setMenuOpen((open) => !open)}
-      >
-        {menuOpen ? "CLOSE" : "MENU"}
-      </button>
-      <nav
-        id="primary-navigation"
-        className="primary-navigation"
-        aria-label="Primary navigation"
-        data-open={menuOpen}
-      >
-        <a href="#capabilities" onClick={() => setMenuOpen(false)}>
-          CAPABILITIES
-        </a>
-        <a href="#projects" onClick={() => setMenuOpen(false)}>
-          PROJECTS
-        </a>
-        <a href="#conclusion" onClick={() => setMenuOpen(false)}>
-          ABOUT
-        </a>
-        <a href="#footer" onClick={() => setMenuOpen(false)}>
-          CONTACT
-        </a>
-      </nav>
-    </header>
+    <>
+      <header className="site-header">
+        <Link className="wordmark" href="/#top" aria-label="Skander Nefli home">
+          SN
+        </Link>
+        <button
+          className="menu-trigger"
+          type="button"
+          aria-expanded={menuOpen}
+          aria-controls="site-menu"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span className="menu-trigger-disc" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="M12 4v15M6 13l6 6 6-6" />
+            </svg>
+          </span>
+          <span className="menu-trigger-label" aria-hidden="true">
+            Menu
+          </span>
+        </button>
+      </header>
+      <SiteMenu open={menuOpen} onClose={closeMenu} />
+    </>
   );
 }

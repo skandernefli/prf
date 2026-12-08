@@ -330,28 +330,83 @@ body {
   letter-spacing: -0.08em;
 }
 
-.site-header nav {
+/*
+ * The trigger is drawn in white with black content. Because the header (and
+ * on small screens each header item) blends with `difference`, the pill always
+ * inverts against the page exactly like the SN wordmark does.
+ */
+.menu-trigger {
   display: flex;
-  gap: clamp(1.5rem, 4vw, 4.2rem);
-  font-family: var(--font-mono);
-  font-size: var(--header-label-size);
-  letter-spacing: 0.12em;
-}
-
-.menu-button {
-  display: none;
+  align-items: center;
+  padding: 0;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--black);
+  cursor: pointer;
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  letter-spacing: 0.1em;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.menu-button:focus-visible,
-.primary-navigation a:focus-visible {
+.menu-trigger-disc {
+  display: flex;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--black);
+}
+
+.menu-trigger-disc svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.menu-trigger-label {
+  display: flex;
+  height: 2.35rem;
+  align-items: center;
+  margin-left: 0.16rem;
+  padding: 0 1.15rem;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--black);
+}
+
+.menu-trigger:hover .menu-trigger-disc svg {
+  transform: translateY(2px);
+}
+
+.menu-trigger:hover {
+  transform: translateY(-1px);
+}
+
+.menu-trigger:focus-visible {
   outline: 2px solid var(--signal);
   outline-offset: 5px;
+}
+
+.menu-trigger[aria-expanded="true"] .menu-trigger-disc svg {
+  transform: rotate(180deg);
+}
+
+html[data-menu-open],
+html[data-menu-open] body {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .hero {
@@ -2331,7 +2386,7 @@ body {
 
 @media (max-width: 820px) {
   :root {
-    --page-pad: 1.1rem;
+    --page-pad: 1.25rem;
     --header-pad-y: 1.15rem;
     --site-header-h: max(calc(2 * 1.15rem + 44px), 5.05rem);
     --header-label-size: 0.7rem;
@@ -2342,7 +2397,7 @@ body {
   }
 
   .site-header .wordmark,
-  .site-header .menu-button {
+  .site-header .menu-trigger {
     min-width: 44px;
     min-height: 44px;
     margin-block: -6px;
@@ -2354,32 +2409,8 @@ body {
     align-items: center;
   }
 
-  .menu-button {
-    display: block;
-  }
-
-  .site-header .primary-navigation {
-    display: none;
-  }
-
-  .site-header .primary-navigation[data-open="true"] {
-    position: absolute;
-    top: calc(100% - 0.25rem);
-    right: var(--page-pad);
-    display: flex;
-    min-width: 12rem;
-    flex-direction: column;
-    gap: 0;
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--muted);
-    background: var(--black);
-    color: var(--ivory);
-    font-size: 0.75rem;
-    mix-blend-mode: normal;
-  }
-
-  .site-header .primary-navigation[data-open="true"] a {
-    padding-block: 0.85rem;
+  .menu-trigger {
+    font-size: 0.66rem;
   }
 
   .hero-title {
@@ -2409,6 +2440,12 @@ body {
 
   .project-page-header {
     padding-block: 1.15rem;
+  }
+}
+
+@media (max-width: 360px) {
+  :root {
+    --page-pad: 1.125rem;
   }
 }
 
