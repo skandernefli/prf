@@ -3,8 +3,9 @@
 import { gsap } from "gsap";
 import type { LenisOptions } from "lenis";
 import { ReactLenis, useLenis } from "lenis/react";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import { usePreloader } from "@/components/preloader/preloader-context";
 
@@ -59,6 +60,18 @@ function elementForHash(hash: string) {
 function LenisRuntime() {
   const lenis = useLenis();
   const { isReady } = usePreloader();
+  const pathname = usePathname();
+  const previousPathnameRef = useRef(pathname);
+  const popPathnameRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const onPopState = () => {
+      popPathnameRef.current = window.location.pathname;
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   useEffect(() => {
     if (!lenis) return;
@@ -79,9 +92,39 @@ function LenisRuntime() {
 
   useEffect(() => {
     if (!lenis) return;
-    if (isReady) lenis.start();
-    else lenis.stop();
+
+    if (isReady) {
+      lenis.start();
+      lenis.resize();
+    } else {
+      lenis.stop();
+    }
   }, [lenis, isReady]);
+
+  useEffect(() => {
+    if (previousPathnameRef.current === pathname) return;
+    previousPathnameRef.current = pathname;
+
+    const wasPop = popPathnameRef.current === pathname;
+    popPathnameRef.current = null;
+    if (!lenis) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const hash = window.location.hash;
+
+      // Next.js resets native scroll on push navigations, but Lenis ignores
+      // that reset while its own tween is still running. Calling scrollTo first
+      // cancels the old tween (immediate + force); resize afterwards refreshes
+      // the cached document height for the route that just committed.
+      if (!wasPop && (!hash || hash === "#")) {
+        lenis.scrollTo(0, { immediate: true, force: true });
+      }
+
+      lenis.resize();
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [lenis, pathname]);
 
   useEffect(() => {
     if (!lenis) return;
@@ -151,6 +194,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       autoRaf: false,
       lerp: 0.075,
       wheelMultiplier: 0.9,
+      stopInertiaOnNavigate: true,
       smoothWheel: !reducedMotion,
       syncTouch: false,
       anchors: false,
