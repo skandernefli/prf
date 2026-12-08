@@ -3390,8 +3390,8 @@ html[data-menu-open] body {
 }
 
 .custom-cursor[data-state="cta"] {
-  width: 158px;
-  height: 40px;
+  width: 64px;
+  height: 64px;
   background: var(--signal);
   border-color: var(--signal);
 }

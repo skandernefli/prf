@@ -7,9 +7,9 @@ import { useRef } from "react";
 const CTA_TITLE_SELECTOR =
   "#norma-title, #shop-ops-title, #lega-lexy-title, #kabri-title";
 
-// Match these to your CSS sizes
+// Keep the CTA dimensions in sync with globals.css.
 const DEFAULT_SIZE = 16;
-const CTA_SIZE = 120;
+const CTA_SIZE = 64;
 
 export default function CustomCursor() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -130,7 +130,7 @@ export default function CustomCursor() {
     <div ref={containerRef} aria-hidden="true">
       <div ref={cursorRef} className="custom-cursor" data-state="default">
         <span ref={textRef} className="custom-cursor-text">
-          visit case study
+          Visit
         </span>
       </div>
     </div>
